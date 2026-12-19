@@ -41,6 +41,8 @@ revoke all on function private.can_review() from public;
 
 -- ---------------------------------------------------------------------------
 alter table public.products add column approved_at timestamptz;
+alter table public.products add column origin_country text check (origin_country ~ '^[A-Z]{2}$');
+comment on column public.products.origin_country is 'ISO 3166-1 alpha-2 country picked by a user and approved by an admin.';
 comment on column public.products.approved_at is 'When an admin approved community data into this row.';
 
 create table public.submissions (
@@ -203,16 +205,17 @@ begin
 
   if p_approve then
     v_status := case when s.user_confirmed then 'community_verified' else 'community_ocr_unverified' end;
-    insert into public.products as p (gtin, name, ingredients_text, ingredients_lang, origin_zone,
+    insert into public.products as p (gtin, name, ingredients_text, ingredients_lang, origin_zone, origin_country,
                                       source, verification_status, ocr_uncertain,
                                       ingredients_updated_at, approved_at)
     values (s.gtin, s.name, s.ingredients_text, case when s.ingredients_text is null then null else 'fi' end,
-            s.origin_zone, 'community', v_status, s.ocr_uncertain, now(), now())
+            s.origin_zone, s.origin_country, 'community', v_status, s.ocr_uncertain, now(), now())
     on conflict (gtin) do update
       set name = coalesce(excluded.name, p.name),
           ingredients_text = coalesce(excluded.ingredients_text, p.ingredients_text),
           ingredients_lang = coalesce(excluded.ingredients_lang, p.ingredients_lang),
           origin_zone = coalesce(excluded.origin_zone, p.origin_zone),
+          origin_country = case when excluded.origin_zone is null then p.origin_country else excluded.origin_country end,
           source = 'community',
           verification_status = case when excluded.ingredients_text is null then p.verification_status
                                      else excluded.verification_status end,

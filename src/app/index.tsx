@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -129,6 +130,9 @@ export default function Home() {
             onPress={() => h.gtin && router.push({ pathname: '/product/[code]', params: { code: h.gtin } })}
             style={({ pressed }) => [styles.historyRow, pressed && { opacity: 0.7 }]}>
             <View style={[styles.dot, { backgroundColor: LIGHT_COLORS[h.light] }]} />
+            {h.imageUrl ? (
+              <Image source={{ uri: h.imageUrl }} style={styles.thumb} contentFit="contain" accessible={false} />
+            ) : null}
             <View style={{ flex: 1 }}>
               <Text style={styles.historyName} numberOfLines={1}>
                 {h.name}
@@ -182,6 +186,7 @@ const styles = StyleSheet.create({
     borderBottomColor: C.border,
   },
   dot: { width: 18, height: 18, borderRadius: 9 },
+  thumb: { width: 44, height: 44, borderRadius: 8, backgroundColor: '#fff' },
   historyName: { fontSize: 17, fontWeight: '700', color: C.text },
   historyHeadline: { fontSize: 14, color: C.textMuted },
   historyTime: { fontSize: 13, color: C.textMuted },

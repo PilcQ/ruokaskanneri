@@ -24,6 +24,8 @@ export interface OriginInput {
   manualText?: string;
   /** Manual quick pick from the UI. Wins over everything else. */
   manualZone?: Exclude<OriginZone, 'UNKNOWN'>;
+  /** Country picked in the UI (ISO 3166-1 alpha-2). Wins over manualZone when known. */
+  manualCountry?: string | null;
 }
 
 export interface OriginResult {
@@ -116,6 +118,21 @@ const COUNTRIES = [
   C('RU', 'Venäjä', 'WORLD', ['russia', 'venäjä']),
 ];
 
+/** All known countries (and EU), for the country picker. */
+export const KNOWN_COUNTRIES: readonly CountryInfo[] = COUNTRIES.map((c) => c.info);
+
+export function countryByCode(code: string | null | undefined): CountryInfo | null {
+  if (!code) return null;
+  const up = code.toUpperCase();
+  return KNOWN_COUNTRIES.find((c) => c.code === up) ?? null;
+}
+
+/** Lower-case search keys of a country (Finnish name + aliases). */
+export function countrySearchKeys(code: string): string[] {
+  const c = COUNTRIES.find((x) => x.info.code === code);
+  return c ? [c.info.nameFi.toLowerCase(), ...c.aliases] : [];
+}
+
 const ALIAS_INDEX = new Map<string, CountryInfo>();
 for (const c of COUNTRIES) for (const a of c.aliases) ALIAS_INDEX.set(a, c.info);
 
@@ -175,7 +192,11 @@ export function classifyOrigin(input: OriginInput): OriginResult {
   let countries: CountryInfo[] = [];
   let source: OriginResult['source'] = 'none';
 
-  if (input.manualZone) {
+  const pickedCountry = countryByCode(input.manualCountry);
+  if (pickedCountry) {
+    countries = [pickedCountry];
+    source = 'manual';
+  } else if (input.manualZone) {
     countries = [MANUAL_ZONE_INFO[input.manualZone]];
     source = 'manual';
   } else if (input.manualText && lookupCountry(input.manualText)) {

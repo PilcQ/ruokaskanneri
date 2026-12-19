@@ -1,5 +1,12 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Project rule: user-added data
+
+Everything a user adds or corrects (ingredients, origin, product photo, any future field) is visible
+**at once to the user and their own group**, and **to everyone else only after an admin approves it**.
+The UI must always show which it is: a violet "Vain sinulle" / "Vain ryhmässä" badge on that field until
+it is approved. The allergy profile never leaves the phone. Details: `docs/kayttajien-lisaykset.md`.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:

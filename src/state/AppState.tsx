@@ -20,6 +20,8 @@ export interface HistoryItem {
   headline: string;
   /** Flag emoji of the origin country/region, when known. */
   flag?: string;
+  /** Front photo of the product (Open Food Facts), when known. */
+  imageUrl?: string;
   at: string;
 }
 

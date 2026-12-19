@@ -24,6 +24,10 @@ export interface Product {
   imageUrl: string | null;
   /** Manual origin quick pick saved by the community (FINLAND | NORDIC | EUROPE | WORLD). */
   originZone?: 'FINLAND' | 'NORDIC' | 'EUROPE' | 'WORLD' | null;
+  /** Country picked by a user (ISO 3166-1 alpha-2). */
+  originCountry?: string | null;
+  /** Set when the user's own, not yet reviewed correction is shown. */
+  ownCorrection?: { savedAt: string; fields: ('ingredients' | 'origin')[] };
   source: ProductSource;
   verificationStatus: VerificationStatus;
   /** True if any part of the text was uncertain when read from a photo. */

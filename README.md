@@ -30,7 +30,7 @@ Skannaa terminaalin QR-koodi iPhonen kameralla → avautuu Expo Go:ssa. Kamera, 
 
 Ilman näitä arvoja sovellus käyttää pelkkää Open Food Factsia.
 
-**Tietoturva:** sovellus ei vaadi kirjautumista. Asiakkaat voivat lukea `products`-taulua, mutta kirjoittaa vain `submit_product()`-funktion kautta. Funktio tarkistaa syötteen, kirjaa jokaisen lähetyksen `product_submissions`-tauluun (ei luettavissa sovelluksesta) eikä koskaan anna vahvistamattoman kuvanluvun korvata käyttäjän vahvistamaa tekstiä. SQL-testit: `supabase/tests/products_test.sql`.
+**Tietoturva:** sovellus ei pyydä sähköpostia; se kirjautuu anonyymisti (ota käyttöön: Authentication → Sign In / Providers → *Allow anonymous sign-ins*). Kaikki voivat lukea `products`-taulua, mutta sovellus ei voi kirjoittaa siihen. Käyttäjän korjaukset menevät `submit_correction()`-funktiolla tarkistusjonoon (`submissions`, näkyy vain lähettäjälle), ja ylläpito julkaisee ne `review_submission()`-funktiolla. Periaate ja ylläpidon ohjeet: [docs/kayttajien-lisaykset.md](docs/kayttajien-lisaykset.md). SQL-testit: `supabase/tests/`.
 
 ## Kuvanluku (vaihe 4)
 
@@ -99,7 +99,7 @@ src/
   ocr/                 Kaksiportainen kuvanluku: kuvaus, laatutarkistus, tasojen valinta
   domain/product.ts    Tuotemalli (verification_status, ingredients_updated_at, ocr_uncertain)
   state/AppState.tsx   Profiilit (taulukko → perheprofiilit), tier, historia, AsyncStorage
-  components/          Liikennevalokortti, korostettu ainesosateksti (A−/A+), alkuperäkortti
+  components/          Liikennevalokortti, korostettu ainesosateksti, alkuperäkortti, maavalitsin
 modules/ruoka-ocr/     Paikallinen Expo-moduuli: Apple Vision (Swift) ja ML Kit (Kotlin)
 supabase/              SQL-migraatiot, tietokantatestit ja ocr-transcribe Edge Function
 ```

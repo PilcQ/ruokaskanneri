@@ -1,12 +1,18 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { APP_NAME } from '@/constants/app';
+import { sendPendingCorrections } from '@/services/ownCorrections';
 import { AppStateProvider } from '@/state/AppState';
 import { C } from '@/theme/colors';
 
 export default function RootLayout() {
+  // Corrections saved offline are sent for review when the app starts again.
+  useEffect(() => {
+    sendPendingCorrections().catch(() => {});
+  }, []);
   return (
     <SafeAreaProvider>
       <AppStateProvider>

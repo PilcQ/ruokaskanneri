@@ -32,6 +32,7 @@ export interface ProductRow {
   ingredients_text: string | null;
   ingredients_lang: string | null;
   origin_zone: Exclude<OriginZone, 'UNKNOWN'> | null;
+  origin_country?: string | null;
   manufacturing_places_tags: string[] | null;
   origins_tags: string[] | null;
   traces_tags: string[] | null;
@@ -56,6 +57,7 @@ export function mapProductRow(r: ProductRow): Product {
     allergensTags: r.allergens_tags ?? [],
     imageUrl: null,
     originZone: r.origin_zone,
+    originCountry: r.origin_country ?? null,
     source: 'supabase',
     verificationStatus: r.verification_status,
     ocrUncertain: r.ocr_uncertain,
@@ -101,37 +103,46 @@ export async function fetchSupabaseProduct(
   }
 }
 
-export interface ProductSubmission {
+export interface CorrectionSubmission {
   gtin: string;
   name: string | null;
-  ingredientsText: string;
+  /** null = only the origin is corrected. */
+  ingredientsText: string | null;
   originZone: Exclude<OriginZone, 'UNKNOWN'> | null;
+  originCountry: string | null;
   /** The user read the text through and confirmed it. */
   userConfirmed: boolean;
   ocrUncertain: boolean;
 }
 
-export async function submitProduct(
-  s: ProductSubmission,
+/**
+ * Sends a correction to the review queue (public.submit_correction). It is visible only to
+ * the sender until an admin approves it. Needs a signed-in (anonymous) user's access token.
+ */
+export async function submitCorrection(
+  s: CorrectionSubmission,
   cfg: SupabaseConfig,
+  accessToken: string,
   fetchImpl: typeof fetch = fetch,
-): Promise<{ ok: true; product: Product } | { ok: false; message: string }> {
+): Promise<{ ok: true; id: number } | { ok: false; message: string; retry: boolean }> {
   try {
-    const res = await fetchImpl(`${cfg.url}/rest/v1/rpc/submit_product`, {
+    const res = await fetchImpl(`${cfg.url}/rest/v1/rpc/submit_correction`, {
       method: 'POST',
-      headers: headers(cfg),
+      headers: { ...headers(cfg), Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({
         p_gtin: s.gtin,
         p_name: s.name,
         p_ingredients_text: s.ingredientsText,
         p_origin_zone: s.originZone,
+        p_origin_country: s.originCountry,
         p_user_confirmed: s.userConfirmed,
         p_ocr_uncertain: s.ocrUncertain,
       }),
     });
-    if (!res.ok) return { ok: false, message: `HTTP ${res.status}` };
-    return { ok: true, product: mapProductRow((await res.json()) as ProductRow) };
+    // 4xx other than auth/rate errors means the data itself was refused: don't retry forever.
+    if (!res.ok) return { ok: false, message: `HTTP ${res.status}`, retry: res.status >= 500 || [401, 403, 429].includes(res.status) };
+    return { ok: true, id: Number(await res.json()) };
   } catch {
-    return { ok: false, message: 'Verkkovirhe' };
+    return { ok: false, message: 'Verkkovirhe', retry: true };
   }
 }

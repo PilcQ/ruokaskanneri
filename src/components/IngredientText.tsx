@@ -4,6 +4,7 @@ import type { Highlight, HighlightType } from '@/engine/types';
 import { C } from '@/theme/colors';
 
 import { Icon } from './Icon';
+import { ScopeBadge, type DataScope } from './ScopeBadge';
 
 const HL_STYLE: Record<HighlightType, { bg: string; fg: string; prefix?: string; label: string }> = {
   forbidden: { bg: C.red, fg: '#fff', label: 'Kielletty' },
@@ -32,10 +33,13 @@ export function IngredientText({
   highlights,
   note,
   onEdit,
+  scope,
 }: {
   text: string;
   highlights: Highlight[];
   note?: string;
+  /** Not yet approved user data: shows the "Vain sinulle / Vain ryhmässä" badge. */
+  scope?: DataScope;
   /** Shows an edit button in the header: correct the text by photo or by hand. */
   onEdit?: () => void;
 }) {
@@ -63,6 +67,7 @@ export function IngredientText({
           </Pressable>
         ) : null}
       </View>
+      {scope ? <ScopeBadge scope={scope} /> : null}
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <Text style={[styles.body, { fontSize, lineHeight: Math.round(fontSize * 1.5) }]} selectable>
         {parts.map((p, i) => {

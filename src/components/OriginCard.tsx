@@ -4,13 +4,23 @@ import type { OriginResult } from '@/engine/originClassifier';
 import { C } from '@/theme/colors';
 
 import { Icon } from './Icon';
+import { ScopeBadge, type DataScope } from './ScopeBadge';
 
 // Soft tints with dark text and a coloured edge: origin is extra information and must never
 // look like the allergen verdict above it.
 const BG = { GREEN: C.greenSoft, ORANGE: C.orangeSoft, RED: C.redSoft, GREY: C.greySoft } as const;
 const EDGE = { GREEN: C.green, ORANGE: C.orange, RED: C.red, GREY: C.grey } as const;
 
-export function OriginCard({ origin, onEdit }: { origin: OriginResult; onEdit?: () => void }) {
+export function OriginCard({
+  origin,
+  onEdit,
+  scope,
+}: {
+  origin: OriginResult;
+  onEdit?: () => void;
+  /** Not yet approved user data: shows the "Vain sinulle / Vain ryhmässä" badge. */
+  scope?: DataScope;
+}) {
   const grey = origin.light === 'GREY';
   const fg = C.text;
   const isFinland = origin.zone === 'FINLAND';
@@ -40,6 +50,11 @@ export function OriginCard({ origin, onEdit }: { origin: OriginResult; onEdit?: 
         </View>
         <Text style={[styles.title, { color: fg }]}>{origin.title}</Text>
         {origin.detail ? <Text style={[styles.detail, { color: fg }]}>{origin.detail}</Text> : null}
+        {scope ? (
+          <View style={{ marginTop: 6 }}>
+            <ScopeBadge scope={scope} />
+          </View>
+        ) : null}
       </View>
     </View>
   );

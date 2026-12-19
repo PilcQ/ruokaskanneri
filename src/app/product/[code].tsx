@@ -1,6 +1,7 @@
 import * as Haptics from 'expo-haptics';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Image } from 'expo-image';
+import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,7 +11,8 @@ import { isIngredientsStale } from '@/domain/product';
 import { evaluateForProfiles } from '@/engine/allergenEngine';
 import { classifyOrigin, isFinnishGs1Prefix } from '@/engine/originClassifier';
 import type { EngineInput } from '@/engine/types';
-import { lookupProductWithCache, type CachedLookupResult } from '@/services/productCache';
+import { lookupProductForUser } from '@/services/ownCorrections';
+import type { CachedLookupResult } from '@/services/productCache';
 import { useAppState } from '@/state/AppState';
 import { C } from '@/theme/colors';
 
@@ -27,13 +29,31 @@ export default function ProductScreen() {
 
   useEffect(() => {
     let alive = true;
-    lookupProductWithCache(code).then((result) => {
+    lookupProductForUser(code).then((result) => {
       if (alive) setLoaded({ code, attempt, result });
     });
     return () => {
       alive = false;
     };
   }, [code, attempt]);
+
+  // Back from "Korjaa": reload quietly so the user's correction shows at once.
+  const firstFocus = useRef(true);
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      let alive = true;
+      lookupProductForUser(code).then((r) => {
+        if (alive) setLoaded((l) => (l && l.code === code ? { ...l, result: r } : l));
+      });
+      return () => {
+        alive = false;
+      };
+    }, [code]),
+  );
 
   const result = loaded && loaded.code === code && loaded.attempt === attempt ? loaded.result : null;
   const load = () => setAttempt((a) => a + 1);
@@ -46,7 +66,11 @@ export default function ProductScreen() {
       product && hasText
         ? {
             text: product.ingredientsText,
-            source: product.verificationStatus === 'community_ocr_unverified' ? 'ocr' : 'database',
+            source: product.ownCorrection?.fields.includes('ingredients')
+              ? 'manual'
+              : product.verificationStatus === 'community_ocr_unverified'
+                ? 'ocr'
+                : 'database',
             isUncertain: product.ocrUncertain,
             tracesTags: product.tracesTags,
             declaredAllergenTags: product.allergensTags,
@@ -59,6 +83,7 @@ export default function ProductScreen() {
     () =>
       classifyOrigin({
         manualZone: product?.originZone ?? undefined,
+        manualCountry: product?.originCountry,
         manufacturingPlacesTags: product?.manufacturingPlacesTags,
         originsTags: product?.originsTags,
         countriesTags: product?.countriesTags,
@@ -78,6 +103,7 @@ export default function ProductScreen() {
       light: top.light,
       headline: top.headline,
       flag: origin.flag || undefined,
+      imageUrl: product.imageUrl ?? undefined,
     });
     // Feel the verdict before reading it: success, warning or error buzz.
     const feedback =
@@ -99,10 +125,15 @@ export default function ProductScreen() {
     if (product.ingredientsLang && product.ingredientsLang !== 'fi') {
       notes.push('Suomenkielistä ainesosaluetteloa ei löytynyt – tarkistettu muunkielinen teksti.');
     }
-    if (product.verificationStatus === 'community_verified') {
+    const own = product.ownCorrection;
+    if (own) {
+      notes.push('"Vain sinulle" -merkityt tiedot ovat omia korjauksiasi. Muut näkevät ne, kun ylläpito on tarkistanut ne.');
+    }
+    const ownText = !!own?.fields.includes('ingredients');
+    if (!ownText && product.verificationStatus === 'community_verified') {
       notes.push('Ainesosateksti on käyttäjän tarkistama.');
     }
-    if (product.verificationStatus === 'community_ocr_unverified') {
+    if (!ownText && product.verificationStatus === 'community_ocr_unverified') {
       notes.push('Ainesosateksti on luettu kuvasta, eikä sitä ole vielä vahvistettu.');
     }
     if (isIngredientsStale(product)) {
@@ -114,11 +145,16 @@ export default function ProductScreen() {
   }
 
   const goManual = () => router.push({ pathname: '/manual', params: { gtin: code } });
-  const goEdit = () =>
-    router.push({
-      pathname: '/manual',
-      params: { gtin: code, text: product?.ingredientsText ?? '', name: product?.name ?? '' },
-    });
+  const editParams = {
+    gtin: code,
+    text: product?.ingredientsText ?? '',
+    name: product?.name ?? '',
+    // Prefill the picker only with a choice a user made; database origins stay untouched.
+    zone: product?.originZone ?? '',
+    country: product?.originCountry ?? '',
+  };
+  const goEdit = () => router.push({ pathname: '/manual', params: editParams });
+  const goEditOrigin = () => router.push({ pathname: '/manual', params: { ...editParams, focus: 'origin' } });
   const goPhoto = () => router.push({ pathname: '/manual', params: { gtin: code, photo: '1' } });
 
   return (
@@ -134,16 +170,37 @@ export default function ProductScreen() {
         ) : null}
 
         {product ? (
-          <View>
-            <Text style={styles.name}>{product.name ?? 'Nimetön tuote'}</Text>
-            <Text style={styles.meta}>
-              {product.brand ? `${product.brand} · ` : ''}EAN {product.gtin}
-            </Text>
+          <View style={styles.header}>
+            {product.imageUrl ? (
+              // Helps to check at a glance that the scan matched the package in hand.
+              <Image
+                source={{ uri: product.imageUrl }}
+                style={styles.photo}
+                contentFit="contain"
+                transition={150}
+                accessibilityLabel={`Tuotekuva: ${product.name ?? 'tuote'}`}
+              />
+            ) : null}
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name}>{product.name ?? 'Nimetön tuote'}</Text>
+              <Text style={styles.meta}>
+                {product.brand ? `${product.brand} · ` : ''}EAN {product.gtin}
+              </Text>
+            </View>
           </View>
         ) : null}
 
         {input ? (
-          <ResultView input={input} origin={origin} gtin={product?.gtin} notes={notes} onEditIngredients={goEdit} />
+          <ResultView
+            input={input}
+            origin={origin}
+            gtin={product?.gtin}
+            notes={notes}
+            onEditIngredients={goEdit}
+            onEditOrigin={goEditOrigin}
+            originScope={product?.ownCorrection?.fields.includes('origin') ? 'own' : undefined}
+            ingredientsScope={product?.ownCorrection?.fields.includes('ingredients') ? 'own' : undefined}
+          />
         ) : null}
 
         {result && !input && result.status !== 'error' ? (
@@ -178,7 +235,6 @@ export default function ProductScreen() {
             />
           </View>
         ) : null}
-
       </ScrollView>
       {result ? (
         // Kept in reach of the thumb: in a store the next scan is the most common action.
@@ -207,6 +263,8 @@ const styles = StyleSheet.create({
   },
   loading: { alignItems: 'center', gap: 12, paddingVertical: 48 },
   loadingText: { fontSize: 18, color: C.textMuted },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  photo: { width: 88, height: 88, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.border },
   name: { fontSize: 24, fontWeight: '900', color: C.text },
   meta: { fontSize: 15, color: C.textMuted },
   missing: {

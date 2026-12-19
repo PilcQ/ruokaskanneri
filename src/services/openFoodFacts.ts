@@ -21,6 +21,7 @@ const FIELDS = [
   'manufacturing_places_tags',
   'traces_tags',
   'allergens_tags',
+  'image_front_url',
   'image_front_small_url',
   'last_modified_t',
 ].join(',');
@@ -41,6 +42,7 @@ interface OffProduct {
   manufacturing_places_tags?: string[];
   traces_tags?: string[];
   allergens_tags?: string[];
+  image_front_url?: string;
   image_front_small_url?: string;
   last_modified_t?: number;
 }
@@ -75,7 +77,8 @@ export function mapOffProduct(gtin: string, p: OffProduct): Product {
     countriesTags: p.countries_tags ?? [],
     tracesTags: p.traces_tags ?? [],
     allergensTags: p.allergens_tags ?? [],
-    imageUrl: nonEmpty(p.image_front_small_url),
+    // The 400 px front photo is sharp on phone screens; the small one is only 200 px.
+    imageUrl: nonEmpty(p.image_front_url) ?? nonEmpty(p.image_front_small_url),
     source: 'openfoodfacts',
     verificationStatus: 'external',
     ocrUncertain: false,

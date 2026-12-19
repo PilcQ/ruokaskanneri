@@ -11,6 +11,7 @@ import { AlternativeProductsSlot } from './AlternativeProductsSlot';
 import { Icon, type IconName } from './Icon';
 import { IngredientText } from './IngredientText';
 import { OriginCard } from './OriginCard';
+import type { DataScope } from './ScopeBadge';
 import { TrafficLightCard } from './TrafficLightCard';
 
 const FINDING_ICON: Record<Finding['kind'], { name: IconName; color: string }> = {
@@ -29,12 +30,19 @@ export function ResultView({
   gtin,
   notes = [],
   onEditIngredients,
+  onEditOrigin,
+  originScope,
+  ingredientsScope,
 }: {
   input: EngineInput;
   origin: OriginResult;
   gtin?: string | null;
   notes?: string[];
   onEditIngredients?: () => void;
+  onEditOrigin?: () => void;
+  /** Set while the field shows the user's (or group's) own, not yet approved data. */
+  originScope?: DataScope;
+  ingredientsScope?: DataScope;
 }) {
   const { activeProfiles } = useAppState();
   const results = useMemo(() => evaluateForProfiles(input, activeProfiles), [input, activeProfiles]);
@@ -83,13 +91,14 @@ export function ResultView({
         </View>
       ) : null}
 
-      <OriginCard origin={origin} onEdit={onEditIngredients} />
+      <OriginCard origin={origin} onEdit={onEditOrigin ?? onEditIngredients} scope={originScope} />
 
       {input.text ? (
         <IngredientText
           text={input.text}
           highlights={primary.result.highlights}
           onEdit={onEditIngredients}
+          scope={ingredientsScope}
         />
       ) : null}
 

@@ -78,3 +78,17 @@ describe('helpers', () => {
     expect(isFinnishGs1Prefix('4006381333931')).toBe(false);
   });
 });
+
+describe('Käyttäjän valitsema maa', () => {
+  it('maa voittaa vyöhykkeen ja tietokannan tiedot', () => {
+    const r = classifyOrigin({ manualCountry: 'DE', manualZone: 'EUROPE', originsTags: ['en:china'] });
+    expect(r.title).toBe('Valmistusmaa: Saksa');
+    expect(r.flag).toBe('🇩🇪');
+    expect(r.zone).toBe('EUROPE');
+    expect(r.source).toBe('manual');
+  });
+
+  it('tuntematon koodi -> käytetään vyöhykettä', () => {
+    expect(classifyOrigin({ manualCountry: 'XX', manualZone: 'NORDIC' }).zone).toBe('NORDIC');
+  });
+});

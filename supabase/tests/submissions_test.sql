@@ -87,20 +87,20 @@ select public.review_submission((select min(id) from public.admin_pending_submis
 select public.review_submission((select min(id) from public.admin_pending_submissions()), true);
 do $$ begin
   if (select count(*) from public.admin_pending_submissions()) <> 0 then raise exception 'queue not emptied'; end if;
-  begin perform public.review_submission(1, false, 'again');
-        raise exception 'reviewed twice';
-  exception when sqlstate '22023' then null; end;
 end $$;
 
 reset role;
 do $$ begin
-  if (select ingredients_text || ':' || origin_zone || ':' || verification_status || ':' || (approved_at is not null)
+  if (select ingredients_text || ':' || origin_zone || ':' || origin_country || ':' || verification_status || ':' || (approved_at is not null)
       from public.products where gtin = '6412345678907')
-     <> 'ruisjauho, vesi, suola:EUROPE:community_verified:true'
+     <> 'ruisjauho, vesi, suola:EUROPE:DE:community_verified:true'
   then raise exception 'approved data wrong in products'; end if;
   if exists (select 1 from public.submissions where gtin = '6412345678907' and user_id is not null) then
     raise exception 'user id kept after approval';
   end if;
+  begin perform public.review_submission((select min(id) from public.submissions where gtin = '6412345678907'), false, 'again');
+        raise exception 'reviewed twice';
+  exception when sqlstate '22023' then null; end;
 end $$;
 
 -- 6) rejecting keeps it out of products; the submitter sees the result
