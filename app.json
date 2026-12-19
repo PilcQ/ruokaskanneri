@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "Ruokaskanneri",
-    "slug": "ruokaskanneri",
+    "slug": "ruokavahti",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -58,6 +58,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1c30bd78-09c4-427e-96fa-9c69d0ddabbc"
+      }
     }
   }
 }
