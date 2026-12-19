@@ -121,6 +121,13 @@ export default function ProductScreen() {
     Haptics.notificationAsync(feedback).catch(() => {});
   }, [product, input, activeProfiles, addHistory, origin.flag]);
 
+  const scopeOf = (field: 'ingredients' | 'origin') =>
+    product?.ownCorrection?.fields.includes(field)
+      ? ('own' as const)
+      : product?.groupCorrection?.fields.includes(field)
+        ? ('group' as const)
+        : undefined;
+
   const notes: string[] = [];
   if (product) {
     if (result?.cachedAt) {
@@ -133,9 +140,17 @@ export default function ProductScreen() {
     }
     const own = product.ownCorrection;
     if (own) {
-      notes.push('"Vain sinulle" -merkityt tiedot ovat omia korjauksiasi. Muut näkevät ne, kun ylläpito on tarkistanut ne.');
+      notes.push(
+        '"Vain sinulle" -merkityt tiedot ovat omia korjauksiasi. Muut näkevät ne, kun ylläpito on tarkistanut ne.',
+      );
     }
-    const ownText = !!own?.fields.includes('ingredients');
+    const group = product.groupCorrection;
+    if (group) {
+      notes.push(
+        `"Vain ryhmässä" -merkityt tiedot ovat ryhmäsi lisäyksiä${group.by ? ` (lisääjä: ${group.by})` : ''}. Muut näkevät ne, kun ylläpito on tarkistanut ne.`,
+      );
+    }
+    const ownText = !!own?.fields.includes('ingredients') || !!group?.fields.includes('ingredients');
     if (!ownText && product.verificationStatus === 'community_verified') {
       notes.push('Ainesosateksti on käyttäjän tarkistama.');
     }
@@ -204,8 +219,8 @@ export default function ProductScreen() {
             notes={notes}
             onEditIngredients={goEdit}
             onEditOrigin={goEditOrigin}
-            originScope={product?.ownCorrection?.fields.includes('origin') ? 'own' : undefined}
-            ingredientsScope={product?.ownCorrection?.fields.includes('ingredients') ? 'own' : undefined}
+            originScope={scopeOf('origin')}
+            ingredientsScope={scopeOf('ingredients')}
           />
         ) : null}
 

@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { APP_NAME } from '@/constants/app';
+import { refreshGroupCorrections } from '@/services/groups';
 import { sendPendingCorrections } from '@/services/ownCorrections';
 import { AppStateProvider } from '@/state/AppState';
 import { C } from '@/theme/colors';
@@ -12,6 +13,7 @@ export default function RootLayout() {
   // Corrections saved offline are sent for review when the app starts again.
   useEffect(() => {
     sendPendingCorrections().catch(() => {});
+    refreshGroupCorrections().catch(() => {});
   }, []);
   return (
     <SafeAreaProvider>
@@ -30,6 +32,8 @@ export default function RootLayout() {
           <Stack.Screen name="manual" options={{ title: 'Syötä ainesosat' }} />
           <Stack.Screen name="settings" options={{ title: 'Asetukset' }} />
           <Stack.Screen name="omat" options={{ title: 'Omat tiedot' }} />
+          <Stack.Screen name="ryhma" options={{ title: 'Oma ryhmä' }} />
+          <Stack.Screen name="liity" options={{ title: 'Liity ryhmään' }} />
         </Stack>
       </AppStateProvider>
     </SafeAreaProvider>

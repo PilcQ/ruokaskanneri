@@ -14,6 +14,7 @@ import {
   type CorrectionStatus,
   type OwnCorrection,
 } from '@/services/ownCorrections';
+import { readGroupCorrections, refreshGroupCorrections, type GroupCorrection } from '@/services/groups';
 import { useAppState } from '@/state/AppState';
 import { C } from '@/theme/colors';
 import { contributionPoints, POINTS_PER_APPROVED } from '@/utils/points';
@@ -40,7 +41,18 @@ function whatChanged(c: OwnCorrection): string {
   return parts.join(' · ');
 }
 
-function CorrectionRow({ c, name, onDelete }: { c: OwnCorrection; name: string; onDelete?: () => void }) {
+function CorrectionRow({
+  c,
+  name,
+  onDelete,
+  by,
+}: {
+  c: OwnCorrection;
+  name: string;
+  onDelete?: () => void;
+  /** Group member who made it. */
+  by?: string;
+}) {
   const st = STATUS[c.status ?? 'local'];
   return (
     <View style={styles.corr}>
@@ -56,6 +68,7 @@ function CorrectionRow({ c, name, onDelete }: { c: OwnCorrection; name: string; 
           <Text style={styles.time}>{formatRelativeFi(c.savedAt)}</Text>
         </View>
         <Text style={styles.corrWhat}>{whatChanged(c)}</Text>
+        {by ? <Text style={styles.reason}>Lisääjä: {by}</Text> : null}
         <View style={[styles.pill, { backgroundColor: st.bg, borderColor: st.color }]}>
           <Icon name={st.icon} size={16} color={st.color} />
           <Text style={[styles.pillText, { color: st.color }]}>{st.label}</Text>
@@ -82,17 +95,24 @@ export default function OwnDataScreen() {
   const [corrections, setCorrections] = useState<OwnCorrection[]>([]);
   const [query, setQuery] = useState('');
   const [synced, setSynced] = useState<boolean | null>(null);
+  const [groupList, setGroupList] = useState<GroupCorrection[]>([]);
 
-  const reload = useCallback(async () => setCorrections(await listOwnCorrections()), []);
+  const reload = useCallback(async () => {
+    setCorrections(await listOwnCorrections());
+    setGroupList(await readGroupCorrections());
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
       let alive = true;
       reload().then(async () => {
-        const ok = await syncCorrectionStatuses().catch(() => false);
+        const [ok] = await Promise.all([
+          syncCorrectionStatuses().catch(() => false),
+          refreshGroupCorrections().catch(() => null),
+        ]);
         if (!alive) return;
         setSynced(ok);
-        if (ok) await reload();
+        await reload();
       });
       return () => {
         alive = false;
@@ -166,6 +186,33 @@ export default function OwnDataScreen() {
         ))}
       </Collapsible>
 
+      <Collapsible title="Ryhmän muutokset" icon="account-group-outline" count={groupList.length}>
+        <Text style={ui.muted}>Ryhmäsi jäsenten korjaukset, joita ylläpito ei ole vielä tarkistanut.</Text>
+        {groupList.length === 0 ? <Text style={ui.muted}>Ei ryhmän korjauksia.</Text> : null}
+        {groupList.map((g) => (
+          <CorrectionRow
+            key={g.id}
+            c={{
+              gtin: g.gtin,
+              name: g.name,
+              ingredientsText: g.ingredientsText,
+              originZone: g.originZone,
+              originCountry: g.originCountry,
+              userConfirmed: g.userConfirmed,
+              ocrUncertain: g.ocrUncertain,
+              savedAt: g.createdAt,
+              status: 'pending',
+            }}
+            name={nameOf({ gtin: g.gtin, name: g.name } as OwnCorrection)}
+            by={g.by ?? 'Ryhmän jäsen'}
+          />
+        ))}
+        <Pressable accessibilityRole="button" onPress={() => router.push('/ryhma')} style={styles.groupLink}>
+          <Icon name="account-cog-outline" size={20} color={C.primary} />
+          <Text style={styles.groupLinkText}>Oma ryhmä: jäsenet ja kutsut</Text>
+        </Pressable>
+      </Collapsible>
+
       <Collapsible title="Hyväksytyt lisäykseni" icon="check-decagram" count={approved.length}>
         {approved.length === 0 ? (
           <Text style={ui.muted}>Kun ylläpito hyväksyy korjauksesi, se näkyy kaikille ja tulee tähän.</Text>
@@ -219,5 +266,7 @@ const styles = StyleSheet.create({
   pillText: { fontSize: 14, fontWeight: '800' },
   reason: { fontSize: 14, color: C.text },
   deleteBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 36 },
+  groupLink: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, marginTop: 6 },
+  groupLinkText: { fontSize: 16, fontWeight: '700', color: C.primary },
   deleteText: { fontSize: 15, fontWeight: '700', color: C.red },
 });

@@ -12,6 +12,7 @@ import type { Product } from '@/domain/product';
 
 import { lookupProductWithCache, type CachedLookupResult, type KeyValueStore } from './productCache';
 import { DEFAULT_SOURCES, type ProductSourceFn } from './productRepository';
+import { latestGroupCorrection, readGroupCorrections, refreshGroupCorrections, type GroupCorrection } from './groups';
 import { getSession } from './supabaseAuth';
 import {
   readSupabaseConfig,
@@ -147,19 +148,57 @@ export function applyOwnCorrection(result: CachedLookupResult, c: OwnCorrection 
   return { status: 'found', product, cachedAt: result.status === 'found' ? result.cachedAt : undefined };
 }
 
+/** Puts a group member's correction on top, for the fields the user hasn't corrected themselves. */
+export function applyGroupCorrection(
+  result: CachedLookupResult,
+  list: GroupCorrection[],
+  gtin: string,
+): CachedLookupResult {
+  const latest = latestGroupCorrection(list, gtin);
+  const own = result.status === 'found' ? (result.product.ownCorrection?.fields ?? []) : [];
+  const ing = own.includes('ingredients') ? null : latest.ingredients;
+  const org = own.includes('origin') ? null : latest.origin;
+  const first = ing ?? org;
+  if (!first) return result;
+  // Reuse the own-correction logic to build the product, then label it as the group's.
+  const base = applyOwnCorrection(result, {
+    gtin,
+    name: first.name,
+    ingredientsText: ing?.ingredientsText ?? null,
+    originZone: org?.originZone ?? null,
+    originCountry: org?.originCountry ?? null,
+    userConfirmed: ing?.userConfirmed ?? true,
+    ocrUncertain: ing?.ocrUncertain ?? false,
+    savedAt: first.createdAt,
+  });
+  if (base.status !== 'found') return base;
+  const fields: ('ingredients' | 'origin')[] = [];
+  if (ing) fields.push('ingredients');
+  if (org) fields.push('origin');
+  const prevOwn = result.status === 'found' ? result.product.ownCorrection : undefined;
+  return { ...base, product: { ...base.product, ownCorrection: prevOwn, groupCorrection: { fields, by: first.by } } };
+}
+
 export interface UserLookupDeps {
   sources?: ProductSourceFn[];
   store?: KeyValueStore;
+  /** Refresh the group's corrections in the background (default true). */
+  refreshGroup?: boolean;
 }
 
-/** Lookup order: own correction on top of approved data (Supabase) → Open Food Facts → offline copy. */
+/**
+ * Lookup order: own correction → group's correction → approved data (Supabase) → Open Food Facts →
+ * offline copy. Group corrections come from the phone's copy; a fresh copy is fetched in the background.
+ */
 export async function lookupProductForUser(gtin: string, deps: UserLookupDeps = {}): Promise<CachedLookupResult> {
-  const { sources = DEFAULT_SOURCES, store = AsyncStorage } = deps;
-  const [result, own] = await Promise.all([
+  const { sources = DEFAULT_SOURCES, store = AsyncStorage, refreshGroup = true } = deps;
+  if (refreshGroup) refreshGroupCorrections({ store }).catch(() => {});
+  const [result, own, group] = await Promise.all([
     lookupProductWithCache(gtin, sources, store),
     readOwnCorrection(gtin, store),
+    readGroupCorrections(store),
   ]);
-  return applyOwnCorrection(result, own);
+  return applyGroupCorrection(applyOwnCorrection(result, own), group, gtin);
 }
 
 export interface FlushDeps {
