@@ -26,7 +26,7 @@ export function Welcome({ onAccept }: { onAccept: () => void }) {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title} accessibilityRole="header">
-        Tervetuloa Ruokaskanneriin
+        Tervetuloa Ruokavahtiin
       </Text>
       <Text style={styles.lead}>Nopea apu ruokakauppaan, kun jokainen ainesosa ratkaisee.</Text>
 
@@ -43,7 +43,7 @@ export function Welcome({ onAccept }: { onAccept: () => void }) {
       <View style={styles.notice}>
         <Text style={styles.noticeTitle}>Tärkeää</Text>
         <Text style={styles.noticeText}>
-          Ruokaskanneri on apuväline, ei lääkinnällinen laite. Se ei korvaa pakkausmerkintöjen lukemista eikä
+          Ruokavahti on apuväline, ei lääkinnällinen laite. Se ei korvaa pakkausmerkintöjen lukemista eikä
           lääkärin tai ravitsemusterapeutin ohjeita. Vakavassa allergiassa toimi aina oman hoitosuunnitelmasi mukaan.
         </Text>
       </View>

@@ -17,7 +17,7 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: C.bg },
             headerBackTitle: 'Takaisin',
           }}>
-          <Stack.Screen name="index" options={{ title: 'Ruokaskanneri' }} />
+          <Stack.Screen name="index" options={{ title: 'Ruokavahti' }} />
           <Stack.Screen name="scan" options={{ title: 'Skannaa', headerShown: false }} />
           <Stack.Screen name="product/[code]" options={{ title: 'Tulos' }} />
           <Stack.Screen name="manual" options={{ title: 'Syötä ainesosat' }} />

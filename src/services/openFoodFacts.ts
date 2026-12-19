@@ -25,7 +25,7 @@ const FIELDS = [
 ].join(',');
 
 /** OFF asks API clients to identify themselves with an app name and version. */
-const USER_AGENT = 'Ruokaskanneri/1.0 (React Native)';
+const USER_AGENT = 'Ruokavahti/1.0 (React Native)';
 
 interface OffProduct {
   code?: string;

@@ -1,4 +1,4 @@
-# Ruokaskanneri
+# Ruokavahti
 
 Mobiilisovellus (React Native + Expo, iOS ja Android), jolla ruokakaupassa skannataan elintarvikkeen viivakoodi tai GS1-QR-koodi ja nähdään liikennevalolla, sopiiko tuote omaan ruokavalioon. Erityisfokus: **vakava vehnäallergia ja suomalaiset piilovehnät**.
 
@@ -71,7 +71,7 @@ npx eas-cli@latest init           # luo EAS-projektin ja lisää projectId:n app
 npx eas-cli@latest build -p ios --profile production --auto-submit
 ```
 
-Ensimmäisellä kerralla EAS kysyy Apple ID:n ja luo varmenteet ja App Store Connect -sovelluksen itse. Build kestää noin 15–25 min, minkä jälkeen se näkyy TestFlightissa (Applen käsittely vie yleensä 10–30 min). Asenna iPhoneen **TestFlight**-sovellus ja avaa sieltä Ruokaskanneri.
+Ensimmäisellä kerralla EAS kysyy Apple ID:n ja luo varmenteet ja App Store Connect -sovelluksen itse. Build kestää noin 15–25 min, minkä jälkeen se näkyy TestFlightissa (Applen käsittely vie yleensä 10–30 min). Asenna iPhoneen **TestFlight**-sovellus ja avaa sieltä Ruokavahti.
 
 Jos bundle id `fi.ruokaskanneri.app` on jo varattu Applella, vaihda `app.json`in `ios.bundleIdentifier`.
 
