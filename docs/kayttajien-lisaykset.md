@@ -37,12 +37,15 @@ liikennevaloja eikä niitä saa sekoittaa. Merkin vieressä on teksti, ei pelkk�
 
 * **Vaihe 1 (tehty):** omat korjaukset (ainesosat, alkuperämaa) paikallisesti + tarkistusjono,
   anonyymi kirjautuminen, ylläpidon hyväksyntä- ja hylkäysfunktiot, "Vain sinulle" -merkki.
-* **Vaihe 2:** ryhmät (kutsulinkki / QR), ryhmän jäsenet näkevät lisäykset heti, "Vain ryhmässä" -merkki,
-  ilmoitus ryhmälle uudesta lisäyksestä.
+* **Vaihe 2 (tehty):** ryhmät (kutsukoodi ja -linkki), ryhmän jäsenet näkevät lisäykset heti,
+  "Vain ryhmässä" -merkki, Omat tiedot -sivu ja pisteet. Myöhemmin: QR-koodi ja ilmoitus ryhmälle.
 * **Vaihe 3:** ylläpidon tarkistusnäkymä ja päivittäinen koostesähköposti.
 * **Vaihe 4:** tietojen poisto, tietosuojaseloste, hylättyjen poisto 90 päivän jälkeen.
-* **Tuotekuva:** Open Food Factsin kuva näytetään jo. Käyttäjän lisäämä kuva samalla mallilla
-  (Supabase Storage, yksityinen kansio → hyväksytty julkinen) tulee vaiheessa 2.
+* **Tuotekuva (tehty):** Open Food Factsin kuva näytetään ensin. Jos sitä ei ole, käyttäjä voi lisätä kuvan.
+  Kuva pienennetään 800 px:n JPEG:ksi (EXIF-tiedot, kuten sijainti, poistuvat) ja tallennetaan yksityiseen
+  säilöön `product-photos` polkuun `<gtin>/<satunnainen uuid>.jpg` (ei käyttäjän tunnistetta). Kuvan näkee
+  lisääjä ja hänen ryhmänsä, ja hyväksynnän jälkeen kaikki (`products.image_path`). Sovellus näyttää kuvat
+  lyhytaikaisilla allekirjoitetuilla osoitteilla; säilö ei ole koskaan julkinen.
 
 ## Ylläpitäjän lisääminen ja hyväksyntä (toistaiseksi SQL Editorissa)
 
@@ -55,3 +58,5 @@ select * from public.admin_pending_submissions();
 select public.review_submission(<id>, true);
 select public.review_submission(<id>, false, 'Ei vastaa pakkausta');
 ```
+
+Jonossa `photo_path` kertoo kuvan polun. Kuvan voi katsoa Supabasen hallinnasta: Storage → product-photos → polku.

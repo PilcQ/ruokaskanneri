@@ -14,6 +14,7 @@ import {
   type CorrectionStatus,
   type OwnCorrection,
 } from '@/services/ownCorrections';
+import { deleteOwnPhoto, listOwnPhotos, type OwnPhoto } from '@/services/productPhotos';
 import { readGroupCorrections, refreshGroupCorrections, type GroupCorrection } from '@/services/groups';
 import { useAppState } from '@/state/AppState';
 import { C } from '@/theme/colors';
@@ -29,8 +30,9 @@ const STATUS: Record<CorrectionStatus, { label: string; icon: IconName; color: s
   rejected: { label: 'Ei hyväksytty', icon: 'close-circle-outline', color: C.red, bg: C.redSoft },
 };
 
-function whatChanged(c: OwnCorrection): string {
+function whatChanged(c: OwnCorrection, photo = false): string {
   const parts: string[] = [];
+  if (photo) parts.push('Tuotekuva');
   if (c.ingredientsText) parts.push('Ainesosat');
   if (c.originZone) {
     const country = countryByCode(c.originCountry);
@@ -46,9 +48,12 @@ function CorrectionRow({
   name,
   onDelete,
   by,
+  photo = false,
 }: {
   c: OwnCorrection;
   name: string;
+  /** The row is (or includes) a product photo. */
+  photo?: boolean;
   onDelete?: () => void;
   /** Group member who made it. */
   by?: string;
@@ -58,7 +63,7 @@ function CorrectionRow({
     <View style={styles.corr}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${name}. ${whatChanged(c)}. ${st.label}`}
+        accessibilityLabel={`${name}. ${whatChanged(c, photo)}. ${st.label}`}
         onPress={() => router.push({ pathname: '/product/[code]', params: { code: c.gtin } })}
         style={({ pressed }) => [{ gap: 4 }, pressed && { opacity: 0.7 }]}>
         <View style={styles.corrTop}>
@@ -67,7 +72,7 @@ function CorrectionRow({
           </Text>
           <Text style={styles.time}>{formatRelativeFi(c.savedAt)}</Text>
         </View>
-        <Text style={styles.corrWhat}>{whatChanged(c)}</Text>
+        <Text style={styles.corrWhat}>{whatChanged(c, photo)}</Text>
         {by ? <Text style={styles.reason}>Lisääjä: {by}</Text> : null}
         <View style={[styles.pill, { backgroundColor: st.bg, borderColor: st.color }]}>
           <Icon name={st.icon} size={16} color={st.color} />
@@ -78,12 +83,20 @@ function CorrectionRow({
       {onDelete ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Poista oma korjaus: ${name}`}
+          accessibilityLabel={`${photo ? 'Poista oma kuva' : 'Poista oma korjaus'}: ${name}`}
           onPress={onDelete}
           hitSlop={6}
           style={({ pressed }) => [styles.deleteBtn, pressed && { opacity: 0.6 }]}>
           <Icon name="trash-can-outline" size={18} color={C.red} />
-          <Text style={styles.deleteText}>{c.status === 'pending' ? 'Peru korjaus' : 'Poista korjaus'}</Text>
+          <Text style={styles.deleteText}>
+            {photo
+              ? c.status === 'pending'
+                ? 'Peru kuva'
+                : 'Poista kuva'
+              : c.status === 'pending'
+                ? 'Peru korjaus'
+                : 'Poista korjaus'}
+          </Text>
         </Pressable>
       ) : null}
     </View>
@@ -96,10 +109,12 @@ export default function OwnDataScreen() {
   const [query, setQuery] = useState('');
   const [synced, setSynced] = useState<boolean | null>(null);
   const [groupList, setGroupList] = useState<GroupCorrection[]>([]);
+  const [photos, setPhotos] = useState<OwnPhoto[]>([]);
 
   const reload = useCallback(async () => {
     setCorrections(await listOwnCorrections());
     setGroupList(await readGroupCorrections());
+    setPhotos(await listOwnPhotos());
   }, []);
 
   useFocusEffect(
@@ -132,7 +147,25 @@ export default function OwnDataScreen() {
 
   const open = corrections.filter((c) => c.status !== 'approved');
   const approved = corrections.filter((c) => c.status === 'approved');
-  const points = contributionPoints(corrections);
+  const openPhotos = photos.filter((p) => p.status !== 'approved');
+  const approvedPhotos = photos.filter((p) => p.status === 'approved');
+  const points = contributionPoints([...corrections, ...photos]);
+  const approvedCount = approved.length + approvedPhotos.length;
+  const photoRow = (p: OwnPhoto): OwnCorrection => ({
+    gtin: p.gtin,
+    name: null,
+    ingredientsText: null,
+    originZone: null,
+    originCountry: null,
+    userConfirmed: true,
+    ocrUncertain: false,
+    savedAt: p.savedAt,
+    status: p.status,
+  });
+  const removePhoto = async (gtin: string) => {
+    await deleteOwnPhoto(gtin);
+    await reload();
+  };
 
   const remove = async (gtin: string) => {
     await deleteOwnCorrection(gtin);
@@ -144,14 +177,14 @@ export default function OwnDataScreen() {
       <View
         style={styles.points}
         accessible
-        accessibilityLabel={`Pisteesi ${points}. ${approved.length} hyväksyttyä lisäystä.`}>
+        accessibilityLabel={`Pisteesi ${points}. ${approvedCount} hyväksyttyä lisäystä.`}>
         <Icon name="star-circle" size={44} color={C.primary} />
         <View style={{ flex: 1 }}>
           <Text style={styles.pointsValue}>{points} pistettä</Text>
           <Text style={styles.pointsText}>
-            {approved.length === 0
+            {approvedCount === 0
               ? `Saat ${POINTS_PER_APPROVED} pistettä jokaisesta lisäyksestä, jonka ylläpito hyväksyy kaikille.`
-              : `${approved.length} hyväksyttyä lisäystä auttaa muita käyttäjiä. Kiitos!`}
+              : `${approvedCount} hyväksyttyä lisäystä auttaa muita käyttäjiä. Kiitos!`}
           </Text>
         </View>
       </View>
@@ -176,13 +209,22 @@ export default function OwnDataScreen() {
         ))}
       </Collapsible>
 
-      <Collapsible title="Omat muutokset" icon="pencil-outline" count={open.length}>
+      <Collapsible title="Omat muutokset" icon="pencil-outline" count={open.length + openPhotos.length}>
         <Text style={ui.muted}>
-          Korjaukset, joita ylläpito ei ole vielä hyväksynyt. Ne näkyvät vain sinulle (ja myöhemmin ryhmällesi).
+          Korjaukset, joita ylläpito ei ole vielä hyväksynyt. Ne näkyvät sinulle ja ryhmällesi.
         </Text>
-        {open.length === 0 ? <Text style={ui.muted}>Ei avoimia korjauksia.</Text> : null}
+        {open.length + openPhotos.length === 0 ? <Text style={ui.muted}>Ei avoimia korjauksia.</Text> : null}
         {open.map((c) => (
           <CorrectionRow key={c.gtin} c={c} name={nameOf(c)} onDelete={() => remove(c.gtin)} />
+        ))}
+        {openPhotos.map((p) => (
+          <CorrectionRow
+            key={`photo-${p.gtin}`}
+            c={photoRow(p)}
+            name={nameOf(photoRow(p))}
+            photo
+            onDelete={() => removePhoto(p.gtin)}
+          />
         ))}
       </Collapsible>
 
@@ -205,6 +247,7 @@ export default function OwnDataScreen() {
             }}
             name={nameOf({ gtin: g.gtin, name: g.name } as OwnCorrection)}
             by={g.by ?? 'Ryhmän jäsen'}
+            photo={!!g.photoPath}
           />
         ))}
         <Pressable accessibilityRole="button" onPress={() => router.push('/ryhma')} style={styles.groupLink}>
@@ -213,12 +256,15 @@ export default function OwnDataScreen() {
         </Pressable>
       </Collapsible>
 
-      <Collapsible title="Hyväksytyt lisäykseni" icon="check-decagram" count={approved.length}>
-        {approved.length === 0 ? (
+      <Collapsible title="Hyväksytyt lisäykseni" icon="check-decagram" count={approvedCount}>
+        {approvedCount === 0 ? (
           <Text style={ui.muted}>Kun ylläpito hyväksyy korjauksesi, se näkyy kaikille ja tulee tähän.</Text>
         ) : null}
         {approved.map((c) => (
           <CorrectionRow key={c.gtin} c={c} name={nameOf(c)} />
+        ))}
+        {approvedPhotos.map((p) => (
+          <CorrectionRow key={`photo-${p.gtin}`} c={photoRow(p)} name={nameOf(photoRow(p))} photo />
         ))}
       </Collapsible>
     </ScrollView>

@@ -41,6 +41,7 @@ export interface ProductRow {
   verification_status: VerificationStatus;
   ocr_uncertain: boolean;
   ingredients_updated_at: string | null;
+  image_path?: string | null;
 }
 
 export function mapProductRow(r: ProductRow): Product {
@@ -56,6 +57,7 @@ export function mapProductRow(r: ProductRow): Product {
     tracesTags: r.traces_tags ?? [],
     allergensTags: r.allergens_tags ?? [],
     imageUrl: null,
+    imagePath: r.image_path ?? null,
     originZone: r.origin_zone,
     originCountry: r.origin_country ?? null,
     source: 'supabase',

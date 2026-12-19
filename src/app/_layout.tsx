@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { APP_NAME } from '@/constants/app';
 import { refreshGroupCorrections } from '@/services/groups';
 import { sendPendingCorrections } from '@/services/ownCorrections';
+import { sendPendingPhotos } from '@/services/productPhotos';
 import { AppStateProvider } from '@/state/AppState';
 import { C } from '@/theme/colors';
 
@@ -13,6 +14,7 @@ export default function RootLayout() {
   // Corrections saved offline are sent for review when the app starts again.
   useEffect(() => {
     sendPendingCorrections().catch(() => {});
+    sendPendingPhotos().catch(() => {});
     refreshGroupCorrections().catch(() => {});
   }, []);
   return (

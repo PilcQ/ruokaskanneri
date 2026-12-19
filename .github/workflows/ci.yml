@@ -41,3 +41,4 @@ jobs:
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/ocr_quota_test.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/submissions_test.sql
           psql -h localhost -U postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/groups_test.sql
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 -q -f supabase/tests/photos_test.sql
