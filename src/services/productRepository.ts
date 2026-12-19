@@ -27,7 +27,6 @@ export const DEFAULT_SOURCES: ProductSourceFn[] = buildDefaultSources();
 export async function lookupProduct(gtin: string, sources = DEFAULT_SOURCES): Promise<LookupResult> {
   let firstFound: LookupResult | null = null;
   let lastError: LookupResult | null = null;
-  let anyNotFound = false;
   for (const source of sources) {
     const r = await source(gtin);
     if (r.status === 'found') {
@@ -35,12 +34,9 @@ export async function lookupProduct(gtin: string, sources = DEFAULT_SOURCES): Pr
       firstFound ??= r;
     } else if (r.status === 'error') {
       lastError = r;
-    } else {
-      anyNotFound = true;
     }
   }
   if (firstFound) return firstFound;
-  // A source that answered "not found" beats one that failed: show the photo/manual path, not an error.
-  if (anyNotFound) return { status: 'not_found', gtin };
+  // If any source failed we can't claim the product is unknown: show the error with retry and manual entry.
   return lastError ?? { status: 'not_found', gtin };
 }
