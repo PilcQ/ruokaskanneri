@@ -12,6 +12,11 @@ import { useAppState } from '@/state/AppState';
 import { C, LIGHT_COLORS } from '@/theme/colors';
 import { formatRelativeFi } from '@/utils/time';
 
+/** The engine's headlines are in capitals for the big result card; the history list reads better in sentence case. */
+function sentenceCase(s: string): string {
+  return s.replace(/^[^:]+/, (head) => (head === head.toUpperCase() ? head.charAt(0) + head.slice(1).toLowerCase() : head));
+}
+
 function profileSummary(p: UserProfile): string {
   const allergens = p.allergens.map((a) => ALLERGEN_LABELS_FI[a]).join(', ') || 'ei pääallergioita';
   const mode = p.wheatStrictness === 'STRICT_WHEAT_ALLERGY' ? 'tiukka vehnäallergia' : 'keliakia';
@@ -105,7 +110,11 @@ export default function Home() {
             <Text style={styles.codeBtnLabel}>Hae</Text>
           </Pressable>
         </View>
-        {codeError ? <Text style={styles.codeError}>{codeError}</Text> : null}
+        {codeError ? (
+          <Text style={styles.codeError} accessibilityLiveRegion="polite" accessibilityRole="alert">
+            {codeError}
+          </Text>
+        ) : null}
       </View>
 
       <View style={styles.history}>
@@ -115,6 +124,8 @@ export default function Home() {
           <Pressable
             key={h.id}
             disabled={!h.gtin}
+            accessibilityRole="button"
+            accessibilityLabel={`${h.name}. ${sentenceCase(h.headline)}. ${formatRelativeFi(h.at)}`}
             onPress={() => h.gtin && router.push({ pathname: '/product/[code]', params: { code: h.gtin } })}
             style={({ pressed }) => [styles.historyRow, pressed && { opacity: 0.7 }]}>
             <View style={[styles.dot, { backgroundColor: LIGHT_COLORS[h.light] }]} />
@@ -124,7 +135,7 @@ export default function Home() {
                 {h.flag ? <Text accessibilityLabel="alkuperämaa">{`  ${h.flag}`}</Text> : null}
               </Text>
               <Text style={styles.historyHeadline} numberOfLines={1}>
-                {h.headline}
+                {sentenceCase(h.headline)}
               </Text>
             </View>
             <Text style={styles.historyTime}>{formatRelativeFi(h.at)}</Text>

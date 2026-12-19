@@ -77,7 +77,11 @@ export default function ScanScreen() {
         <View style={styles.frame} />
         <View style={styles.bottom}>
           <Text style={styles.hint}>Osoita viivakoodia tai QR-koodia</Text>
-          {message ? <Text style={styles.message}>{message}</Text> : null}
+          {message ? (
+            <Text style={styles.message} accessibilityLiveRegion="polite" accessibilityRole="alert">
+              {message}
+            </Text>
+          ) : null}
           <BigButton
             icon="camera-outline"
             label="Ei viivakoodia? Kuvaa tuoteseloste"

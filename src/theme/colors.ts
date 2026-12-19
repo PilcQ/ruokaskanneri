@@ -4,6 +4,8 @@ export const C = {
   redSoft: '#FFCDD2',
   orange: '#C43E00',
   orangeSoft: '#FFE0B2',
+  /** Orange text on orangeSoft (5.4:1). */
+  orangeText: '#A33400',
   green: '#1B5E20',
   greenSoft: '#C8E6C9',
   grey: '#455A64',

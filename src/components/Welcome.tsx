@@ -162,7 +162,7 @@ export function Welcome({
           ))}
           <View style={styles.notice}>
             <View style={styles.noticeHeader}>
-              <Icon name="shield-alert-outline" size={22} color={C.orange} />
+              <Icon name="shield-alert-outline" size={22} color={C.orangeText} />
               <Text style={styles.noticeTitle}>Tärkeää</Text>
             </View>
             <Text style={styles.noticeText}>
@@ -288,7 +288,7 @@ const styles = StyleSheet.create({
   lightDot: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   notice: { backgroundColor: C.orangeSoft, borderRadius: 14, padding: 16, gap: 8, marginTop: 4 },
   noticeHeader: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  noticeTitle: { fontSize: 16, fontWeight: '900', color: C.orange, letterSpacing: 0.4 },
+  noticeTitle: { fontSize: 16, fontWeight: '900', color: C.orangeText, letterSpacing: 0.4 },
   noticeText: { fontSize: 16, color: C.text, lineHeight: 22 },
   back: { alignSelf: 'center', padding: 12 },
   backLabel: { fontSize: 16, fontWeight: '700', color: C.primary },
