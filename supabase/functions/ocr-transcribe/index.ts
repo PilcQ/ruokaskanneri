@@ -153,6 +153,11 @@ Deno.serve(async (req) => {
     return json(503, { error: 'quota_unavailable' }); // fail closed: never spend without a limit
   }
 
+  const started = Date.now();
+  // Diagnostics only: sizes, flags and counts. Never the image or the transcribed text.
+  const logResult = (fields: Record<string, unknown>) =>
+    console.log(JSON.stringify({ event: 'ocr_result', ms: Date.now() - started, image_chars: image.length, ...fields }));
+
   try {
     const response = await anthropic.beta.messages.create({
       model: Deno.env.get('OCR_MODEL') ?? 'claude-opus-5-5',
@@ -178,8 +183,15 @@ Deno.serve(async (req) => {
       ],
     });
 
-    if (response.stop_reason === 'refusal') return json(422, { error: 'refused' });
-    if (response.stop_reason === 'max_tokens') return json(422, { error: 'too_long' });
+    const usage = { model: response.model, stop: response.stop_reason, in_tokens: response.usage.input_tokens, out_tokens: response.usage.output_tokens };
+    if (response.stop_reason === 'refusal') {
+      logResult({ ...usage, outcome: 'refused' });
+      return json(422, { error: 'refused' });
+    }
+    if (response.stop_reason === 'max_tokens') {
+      logResult({ ...usage, outcome: 'too_long' });
+      return json(422, { error: 'too_long' });
+    }
 
     let rawText = '';
     for (const block of response.content) {
@@ -189,14 +201,28 @@ Deno.serve(async (req) => {
     try {
       parsed = JSON.parse(rawText);
     } catch {
+      logResult({ ...usage, outcome: 'bad_json' });
       return json(502, { error: 'bad_model_output' });
     }
-    if (!isTranscription(parsed)) return json(502, { error: 'bad_model_output' });
+    if (!isTranscription(parsed)) {
+      logResult({ ...usage, outcome: 'bad_shape' });
+      return json(502, { error: 'bad_model_output' });
+    }
 
     const text = parsed.text.trim();
     // Never trust the flag alone: any marker, empty text or missing list means uncertain.
     const isUncertain =
       parsed.is_uncertain || !parsed.ingredient_list_found || text.length === 0 || /\[EPÄSELVÄ\]/i.test(text);
+
+    logResult({
+      ...usage,
+      outcome: 'ok',
+      text_chars: text.length,
+      markers: (text.match(/\[EPÄSELVÄ\]/gi) ?? []).length,
+      uncertain_words: parsed.uncertain_words.length,
+      model_flag_uncertain: parsed.is_uncertain,
+      list_found: parsed.ingredient_list_found,
+    });
 
     return json(200, {
       text,
