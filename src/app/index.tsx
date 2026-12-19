@@ -1,10 +1,11 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import { BigButton, styles as ui } from '@/components/ui';
 import { Welcome } from '@/components/Welcome';
+import { defaultCeliacProfile, defaultWheatProfile } from '@/engine/profiles';
 import { ALLERGEN_LABELS_FI } from '@/engine/terms';
 import { parseScannedCode } from '@/scanner/parseBarcode';
 import type { UserProfile } from '@/engine/types';
@@ -19,7 +20,7 @@ function profileSummary(p: UserProfile): string {
 }
 
 export default function Home() {
-  const { activeProfiles, state, ready, acceptDisclaimer } = useAppState();
+  const { activeProfiles, state, ready, acceptDisclaimer, updateProfile } = useAppState();
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
 
@@ -41,10 +42,26 @@ export default function Home() {
 
   // Wait for saved state so the welcome screen doesn't flash for returning users.
   if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
-  if (!state.disclaimerAcceptedAt) return <Welcome onAccept={acceptDisclaimer} />;
+  if (!state.disclaimerAcceptedAt) {
+    const me = activeProfiles[0];
+    return (
+      <>
+        <Stack.Screen options={{ headerShown: false }} />
+        <Welcome
+          diet={me.wheatStrictness}
+          onChooseDiet={(d) => {
+            const base = d === 'CELIAC_GLUTEN_FREE' ? defaultCeliacProfile(me.id) : defaultWheatProfile(me.id);
+            updateProfile({ ...base, name: me.name });
+          }}
+          onAccept={acceptDisclaimer}
+        />
+      </>
+    );
+  }
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <Stack.Screen options={{ headerShown: true }} />
       <View style={styles.profileBox}>
         <View style={styles.profileHeader}>
           <Text style={styles.profileTitle}>Tarkistetaan profiilille</Text>
