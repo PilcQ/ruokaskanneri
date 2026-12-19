@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { BigButton, styles as ui } from '@/components/ui';
 import { Welcome } from '@/components/Welcome';
 import { ALLERGEN_LABELS_FI } from '@/engine/terms';
@@ -45,7 +46,18 @@ export default function Home() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.profileBox}>
-        <Text style={styles.profileTitle}>Tarkistetaan profiilille</Text>
+        <View style={styles.profileHeader}>
+          <Text style={styles.profileTitle}>Tarkistetaan profiilille</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Asetukset"
+            accessibilityHint="Muuta allergioita ja tarkistuksen tiukkuutta"
+            hitSlop={8}
+            onPress={() => router.push('/settings')}
+            style={({ pressed }) => [styles.settingsBtn, pressed && { opacity: 0.6 }]}>
+            <Icon name="cog-outline" size={26} color={C.primary} />
+          </Pressable>
+        </View>
         {activeProfiles.map((p) => (
           <Text key={p.id} style={styles.profileLine}>
             <Text style={{ fontWeight: '800' }}>{p.name}:</Text> {profileSummary(p)}
@@ -88,7 +100,6 @@ export default function Home() {
         variant="secondary"
         onPress={() => router.push('/manual')}
       />
-      <BigButton icon="cog-outline" label="Asetukset" variant="secondary" onPress={() => router.push('/settings')} />
 
       <View style={styles.history}>
         <Text style={ui.sectionTitle}>Viimeksi tarkistetut</Text>
@@ -119,6 +130,8 @@ export default function Home() {
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 14, paddingBottom: 40 },
   profileBox: { backgroundColor: C.surface, borderRadius: 16, padding: 16, gap: 4 },
+  profileHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  settingsBtn: { width: 44, height: 44, marginVertical: -10, marginRight: -8, alignItems: 'center', justifyContent: 'center' },
   profileTitle: { fontSize: 14, fontWeight: '800', color: C.textMuted, letterSpacing: 0.4 },
   profileLine: { fontSize: 17, color: C.text },
   codeBox: { gap: 8 },
