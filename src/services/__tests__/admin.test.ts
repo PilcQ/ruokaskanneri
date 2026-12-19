@@ -1,4 +1,4 @@
-import { checkAdmin, fetchPendingQueue, reviewSubmission, wasAdmin } from '../admin';
+import { approveParts, checkAdmin, fetchPendingQueue, partsOf, reviewSubmission, wasAdmin } from '../admin';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -81,5 +81,13 @@ describe('admin service', () => {
       { p_id: 3, p_approve: true, p_reason: null },
       { p_id: 4, p_approve: false, p_reason: 'Väärä tuote' },
     ]);
+  });
+
+  it('lists parts and approves only the chosen ones', async () => {
+    expect(partsOf({ ingredientsText: 'x', originZone: 'EUROPE', photoPath: null })).toEqual(['ingredients', 'origin']);
+    const f = fakeFetch(() => ({ status: 200, body: {} }));
+    expect(await approveParts(3, ['origin'], { cfg, session, fetchImpl: f.impl })).toBe(true);
+    expect(f.calls[0].url).toBe(`${cfg.url}/rest/v1/rpc/review_submission_parts`);
+    expect(f.calls[0].body).toEqual({ p_id: 3, p_parts: ['origin'] });
   });
 });

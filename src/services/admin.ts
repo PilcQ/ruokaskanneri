@@ -145,3 +145,20 @@ export async function reviewSubmission(
   });
   return r.ok;
 }
+
+export type SubmissionPart = 'ingredients' | 'origin' | 'photo';
+
+/** Parts a submission holds, in the order they are shown. */
+export function partsOf(item: Pick<PendingItem, 'ingredientsText' | 'originZone' | 'photoPath'>): SubmissionPart[] {
+  const parts: SubmissionPart[] = [];
+  if (item.photoPath) parts.push('photo');
+  if (item.ingredientsText) parts.push('ingredients');
+  if (item.originZone) parts.push('origin');
+  return parts;
+}
+
+/** Approves only the chosen parts; the rest of the submission is dropped. */
+export async function approveParts(id: number, parts: SubmissionPart[], deps: AdminDeps = {}): Promise<boolean> {
+  const r = await rpc<unknown>(deps, 'review_submission_parts', { p_id: id, p_parts: parts });
+  return r.ok;
+}

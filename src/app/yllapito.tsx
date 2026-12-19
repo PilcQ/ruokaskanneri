@@ -7,13 +7,17 @@ import { Icon } from '@/components/Icon';
 import { BigButton, Chip, styles as ui } from '@/components/ui';
 import { countryByCode, flagEmoji } from '@/engine/originClassifier';
 import {
+  approveParts,
   checkAdmin,
+  partsOf,
   fetchPendingQueue,
   REJECT_REASONS,
   reviewSubmission,
   type AdminCheck,
   type PendingItem,
+  type SubmissionPart,
 } from '@/services/admin';
+import { fetchOpenFoodFacts } from '@/services/openFoodFacts';
 import { signedPhotoUrl } from '@/services/productPhotos';
 import { C } from '@/theme/colors';
 import { formatRelativeFi } from '@/utils/time';
@@ -30,6 +34,11 @@ function originText(zone: string | null, country: string | null): string | null 
   const c = countryByCode(country);
   return c ? `${flagEmoji(c.code)} ${c.nameFi}` : (ZONE_FI[zone] ?? zone);
 }
+
+const PART_FI: Record<SubmissionPart, string> = { ingredients: 'ainesosat', origin: 'alkuperä', photo: 'kuva' };
+
+const norm = (t: string) => t.replace(/\s+/g, ' ').trim().toLowerCase();
+const same = (a: string, b: string) => norm(a) === norm(b);
 
 function PhotoPreview({ path }: { path: string }) {
   const [url, setUrl] = useState<string | null | undefined>(undefined);
@@ -52,11 +61,30 @@ function PhotoPreview({ path }: { path: string }) {
   );
 }
 
+/** The product's picture from Open Food Facts, to check the addition against the package. */
+function ProductThumb({ gtin }: { gtin: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchOpenFoodFacts(gtin)
+      .then((r) => alive && r.status === 'found' && setUrl(r.product.imageUrl))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [gtin]);
+  if (!url) return null;
+  return <Image source={{ uri: url }} style={styles.thumb} contentFit="contain" accessibilityLabel="Tuotekuva" />;
+}
+
 function ReviewCard({ item, onDone }: { item: PendingItem; onDone: (approved: boolean) => void }) {
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  const parts = partsOf(item);
+  const multi = parts.length > 1;
 
   const decide = async (approve: boolean) => {
     setBusy(true);
@@ -66,6 +94,29 @@ function ReviewCard({ item, onDone }: { item: PendingItem; onDone: (approved: bo
     if (ok) onDone(approve);
     else setFailed(true);
   };
+
+  const approveOnly = async (part: SubmissionPart) => {
+    setBusy(true);
+    setFailed(false);
+    const ok = await approveParts(item.id, [part]);
+    setBusy(false);
+    if (ok) onDone(true);
+    else setFailed(true);
+  };
+
+  // With several parts, each part can be approved alone (the others are dropped).
+  const onlyThis = (part: SubmissionPart) =>
+    multi && !rejecting ? (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Hyväksy vain ${PART_FI[part]}, muut osat hylätään`}
+        disabled={busy}
+        onPress={() => approveOnly(part)}
+        style={({ pressed }) => [styles.onlyBtn, pressed && { opacity: 0.7 }]}>
+        <Icon name="check" size={18} color={C.primary} />
+        <Text style={styles.onlyText}>Hyväksy vain tämä</Text>
+      </Pressable>
+    ) : null;
 
   const origin = originText(item.originZone, item.originCountry);
   const currentOrigin = item.currentOriginZone ? (ZONE_FI[item.currentOriginZone] ?? item.currentOriginZone) : null;
@@ -78,6 +129,7 @@ function ReviewCard({ item, onDone }: { item: PendingItem; onDone: (approved: bo
         accessibilityLabel={`Avaa tuote ${title}`}
         onPress={() => router.push({ pathname: '/product/[code]', params: { code: item.gtin } })}
         style={styles.cardTop}>
+        <ProductThumb gtin={item.gtin} />
         <View style={{ flex: 1 }}>
           <Text style={styles.cardTitle}>{title}</Text>
           <Text style={styles.meta}>
@@ -91,6 +143,7 @@ function ReviewCard({ item, onDone }: { item: PendingItem; onDone: (approved: bo
         <View style={styles.block}>
           <Text style={styles.label}>Tuotekuva</Text>
           <PhotoPreview path={item.photoPath} />
+          {onlyThis('photo')}
         </View>
       ) : null}
 
@@ -102,12 +155,15 @@ function ReviewCard({ item, onDone }: { item: PendingItem; onDone: (approved: bo
             {item.userConfirmed ? 'Käyttäjä tarkisti tekstin' : 'Luettu kuvasta, käyttäjä ei vahvistanut'}
             {item.ocrUncertain ? ' · sisältää epävarmoja kohtia' : ''}
           </Text>
-          {item.currentIngredientsText ? (
+          {item.currentIngredientsText && same(item.currentIngredientsText, item.ingredientsText) ? (
+            <Text style={styles.same}>Sama kuin nykyinen teksti</Text>
+          ) : item.currentIngredientsText ? (
             <>
               <Text style={[styles.label, { marginTop: 6 }]}>Nykyinen teksti</Text>
               <Text style={[styles.body, { color: C.textMuted }]}>{item.currentIngredientsText}</Text>
             </>
           ) : null}
+          {onlyThis('ingredients')}
         </View>
       ) : null}
 
@@ -116,8 +172,13 @@ function ReviewCard({ item, onDone }: { item: PendingItem; onDone: (approved: bo
           <Text style={styles.label}>Ehdotettu alkuperä</Text>
           <Text style={styles.body}>
             {origin}
-            {currentOrigin ? `  (nyt: ${currentOrigin})` : ''}
+            {currentOrigin
+              ? item.currentOriginZone === item.originZone
+                ? '  (sama kuin nykyinen)'
+                : `  (nyt: ${currentOrigin})`
+              : ''}
           </Text>
+          {onlyThis('origin')}
         </View>
       ) : null}
 
@@ -150,10 +211,10 @@ function ReviewCard({ item, onDone }: { item: PendingItem; onDone: (approved: bo
         <View style={{ gap: 10 }}>
           <BigButton
             icon="check-decagram"
-            label="Hyväksy kaikille"
+            label={multi ? 'Hyväksy kaikki osat' : 'Hyväksy tämä'}
             onPress={() => decide(true)}
             disabled={busy}
-            accessibilityHint="Lisäys tulee näkyviin kaikille käyttäjille"
+            accessibilityHint="Vain tämä lisäys hyväksytään, ja se tulee näkyviin kaikille käyttäjille"
           />
           <BigButton
             icon="close-circle-outline"
@@ -236,8 +297,8 @@ export default function AdminScreen() {
         </View>
       </View>
       <Text style={ui.muted}>
-        Hyväksytty lisäys näkyy heti kaikille, eikä sitä voi enää yhdistää lisääjään. Tarkista teksti pakkauksen kuvaa
-        vasten, jos mahdollista.
+        Jokainen lisäys käsitellään erikseen. Hyväksytty lisäys näkyy heti kaikille käyttäjille, eikä sitä voi enää
+        yhdistää lisääjään. Tarkista teksti pakkauksen kuvaa vasten, jos mahdollista.
       </Text>
       {queue === null ? <BigButton icon="refresh" label="Yritä uudelleen" onPress={load} /> : null}
       {queue?.length === 0 ? <Text style={styles.body}>Kaikki tarkistettu. Hienoa!</Text> : null}
@@ -272,10 +333,14 @@ const styles = StyleSheet.create({
   summary: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   card: { backgroundColor: C.surface, borderRadius: 16, padding: 14, gap: 12 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 },
+  thumb: { width: 72, height: 72, borderRadius: 10, backgroundColor: '#fff', borderWidth: 1, borderColor: C.border },
   cardTitle: { fontSize: 19, fontWeight: '900', color: C.text },
   block: { gap: 6, backgroundColor: '#fff', borderRadius: 12, padding: 12 },
   label: { fontSize: 13, fontWeight: '800', color: C.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
   flag: { fontSize: 14, color: C.textMuted },
+  onlyBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', minHeight: 44 },
+  onlyText: { fontSize: 16, fontWeight: '800', color: C.primary },
+  same: { fontSize: 15, fontWeight: '800', color: C.green },
   photo: { width: '100%', height: 220, borderRadius: 10, backgroundColor: '#fff' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   input: {
