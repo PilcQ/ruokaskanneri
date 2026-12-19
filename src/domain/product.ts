@@ -28,6 +28,8 @@ export interface Product {
   originCountry?: string | null;
   /** Set when the user's own, not yet reviewed correction is shown. */
   ownCorrection?: { savedAt: string; fields: ('ingredients' | 'origin')[] };
+  /** Set when a group member's not yet reviewed correction is shown (for fields the user didn't correct). */
+  groupCorrection?: { fields: ('ingredients' | 'origin')[]; by: string | null };
   source: ProductSource;
   verificationStatus: VerificationStatus;
   /** True if any part of the text was uncertain when read from a photo. */

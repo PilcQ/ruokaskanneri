@@ -2,6 +2,10 @@ import type { Product } from '@/domain/product';
 
 import {
   applyOwnCorrection,
+  deleteOwnCorrection,
+  deriveStatus,
+  listOwnCorrections,
+  syncCorrectionStatuses,
   lookupProductForUser,
   readOwnCorrection,
   saveOwnCorrection,
@@ -132,5 +136,82 @@ describe('Omat korjaukset', () => {
       pending: 0,
     });
     expect(await readOwnCorrection(GTIN, store)).not.toBeNull();
+  });
+
+  it('lähetetty korjaus saa palvelimen id:n ja tilan "odottaa"', async () => {
+    const store = memStore();
+    await saveOwnCorrection(sub(), store);
+    expect((await readOwnCorrection(GTIN, store))?.status).toBe('local');
+    const submit = jest.fn().mockResolvedValue({ ok: true, id: 77 });
+    await sendPendingCorrections({ cfg: { url: 'u', key: 'k' }, store, getToken: async () => 't', submit });
+    expect(await readOwnCorrection(GTIN, store)).toMatchObject({ status: 'pending', remoteIds: [77] });
+  });
+
+  it('tilan päättely: odottaa, hylätty syineen, hyväksytty (rivi katoaa hyväksynnässä)', () => {
+    const c = { ...sub(), savedAt: 'x', remoteIds: [5, 6] };
+    expect(deriveStatus(c, [{ id: 6, status: 'pending', reject_reason: null }], false).status).toBe('pending');
+    expect(
+      deriveStatus(
+        c,
+        [
+          { id: 5, status: 'rejected', reject_reason: 'Vanha' },
+          { id: 6, status: 'rejected', reject_reason: 'Ei vastaa pakkausta' },
+        ],
+        false,
+      ),
+    ).toEqual({ status: 'rejected', rejectReason: 'Ei vastaa pakkausta' });
+    expect(deriveStatus(c, [], false).status).toBe('approved');
+    expect(deriveStatus(c, [], true).status).toBe('local');
+    expect(deriveStatus({ ...c, remoteIds: [] }, [], false).status).toBe('local');
+  });
+
+  it('hyväksytty korjaus ei enää peitä tietokannan tietoa eikä näytä Vain sinulle -merkkiä', async () => {
+    const store = memStore();
+    await saveOwnCorrection(sub(), store);
+    await sendPendingCorrections({
+      cfg: { url: 'u', key: 'k' },
+      store,
+      getToken: async () => 't',
+      submit: jest.fn().mockResolvedValue({ ok: true, id: 1 }),
+    });
+    expect(
+      await syncCorrectionStatuses({ cfg: { url: 'u', key: 'k' }, store, getToken: async () => 't', fetchRows: async () => [] }),
+    ).toBe(true);
+    const c = await readOwnCorrection(GTIN, store);
+    expect(c?.status).toBe('approved');
+    const res = { status: 'found' as const, product: offProduct };
+    expect(applyOwnCorrection(res, c)).toBe(res);
+  });
+
+  it('tilan haku ilman verkkoa ei muuta mitään', async () => {
+    const store = memStore();
+    await saveOwnCorrection(sub(), store);
+    expect(
+      await syncCorrectionStatuses({ cfg: { url: 'u', key: 'k' }, store, getToken: async () => 't', fetchRows: async () => null }),
+    ).toBe(false);
+    expect((await readOwnCorrection(GTIN, store))?.status).toBe('local');
+  });
+
+  it('poisto: pois puhelimesta ja jonosta, odottava perutaan palvelimelta', async () => {
+    const store = memStore();
+    await saveOwnCorrection(sub(), store);
+    await sendPendingCorrections({
+      cfg: { url: 'u', key: 'k' },
+      store,
+      getToken: async () => 't',
+      submit: jest.fn().mockResolvedValue({ ok: true, id: 1 }),
+    });
+    await saveOwnCorrection(sub({ gtin: '96385074' }), store);
+    const withdraw = jest.fn().mockResolvedValue(true);
+    await deleteOwnCorrection(GTIN, { cfg: { url: 'u', key: 'k' }, store, getToken: async () => 't', withdraw });
+    expect(withdraw).toHaveBeenCalledWith(GTIN, { url: 'u', key: 'k' }, 't');
+    expect((await listOwnCorrections(store)).map((c) => c.gtin)).toEqual(['96385074']);
+    await deleteOwnCorrection('96385074', { cfg: { url: 'u', key: 'k' }, store, getToken: async () => 't', withdraw });
+    expect(withdraw).toHaveBeenCalledTimes(1);
+    const submit = jest.fn();
+    expect(await sendPendingCorrections({ cfg: { url: 'u', key: 'k' }, store, getToken: async () => 't', submit })).toEqual({
+      sent: 0,
+      pending: 0,
+    });
   });
 });

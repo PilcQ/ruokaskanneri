@@ -1,6 +1,8 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { BigButton, Chip, Section, Segmented, styles as ui } from '@/components/ui';
 import { defaultWheatProfile } from '@/engine/profiles';
 import { EU_ALLERGENS } from '@/constants/allergens';
@@ -43,6 +45,18 @@ export default function SettingsScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push('/ryhma')}
+        style={({ pressed }) => [setStyles.groupRow, pressed && { opacity: 0.7 }]}>
+        <Icon name="account-group-outline" size={28} color={C.primary} />
+        <View style={{ flex: 1 }}>
+          <Text style={setStyles.groupTitle}>Oma ryhmä</Text>
+          <Text style={setStyles.groupText}>Perhe tai muu ryhmä näkee korjauksesi heti</Text>
+        </View>
+        <Icon name="chevron-right" size={26} color={C.textMuted} />
+      </Pressable>
+
       <Section title="Profiilit">
         {state.profiles.map((p) => {
           const active = state.activeProfileIds.includes(p.id);
@@ -105,7 +119,11 @@ export default function SettingsScreen() {
       </Section>
 
       <Section title='"Saattaa sisältää pieniä määriä…"'>
-        <Segmented options={TRACE_OPTIONS} value={profile.traceSetting} onChange={(traceSetting) => set({ traceSetting })} />
+        <Segmented
+          options={TRACE_OPTIONS}
+          value={profile.traceSetting}
+          onChange={(traceSetting) => set({ traceSetting })}
+        />
       </Section>
 
       <Section title="Lisäsuodattimet (oranssi)">
@@ -129,12 +147,16 @@ export default function SettingsScreen() {
       </Section>
 
       {state.profiles.length > 1 ? (
-        <BigButton label={`Poista profiili "${profile.name}"`} variant="secondary" onPress={() => removeProfile(profile.id)} />
+        <BigButton
+          label={`Poista profiili "${profile.name}"`}
+          variant="secondary"
+          onPress={() => removeProfile(profile.id)}
+        />
       ) : null}
 
       <Text style={styles.disclaimer}>
-        Tarkistus perustuu tuotteen ainesosatekstiin ja kiinteisiin sääntöihin. Tarkista aina myös pakkaus – reseptit voivat
-        muuttua.
+        Tarkistus perustuu tuotteen ainesosatekstiin ja kiinteisiin sääntöihin. Tarkista aina myös pakkaus – reseptit
+        voivat muuttua.
       </Text>
     </ScrollView>
   );
@@ -147,7 +169,14 @@ function CustomAvoidInput({ initial, onCommit }: { initial: string[]; onCommit: 
     <TextInput
       value={text}
       onChangeText={setText}
-      onEndEditing={() => onCommit(text.split(',').map((s) => s.trim()).filter((s) => s.length >= 2))}
+      onEndEditing={() =>
+        onCommit(
+          text
+            .split(',')
+            .map((s) => s.trim())
+            .filter((s) => s.length >= 2),
+        )
+      }
       placeholder="E621, hiiva"
       placeholderTextColor={C.textMuted}
       autoCapitalize="none"
@@ -181,4 +210,18 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   disclaimer: { fontSize: 14, color: C.textMuted },
+});
+
+const setStyles = StyleSheet.create({
+  groupRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: C.surface,
+    minHeight: 64,
+  },
+  groupTitle: { fontSize: 18, fontWeight: '800', color: C.text },
+  groupText: { fontSize: 15, color: C.textMuted },
 });

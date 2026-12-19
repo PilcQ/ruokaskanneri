@@ -91,12 +91,16 @@ export default function ProductScreen() {
     [product],
   );
 
-  // Save to history once per lookup.
+  // Save to history once per lookup, and again if a correction changed the verdict or the flag.
+  // Haptics only for the first result of a product.
   const saved = useRef<string | null>(null);
+  const buzzed = useRef<string | null>(null);
   useEffect(() => {
-    if (!product || !input || saved.current === product.gtin) return;
-    saved.current = product.gtin;
+    if (!product || !input) return;
     const top = evaluateForProfiles(input, activeProfiles)[0].result;
+    const key = `${product.gtin}|${top.light}|${origin.flag}|${product.name ?? ''}`;
+    if (saved.current === key) return;
+    saved.current = key;
     addHistory({
       gtin: product.gtin,
       name: product.name ?? product.gtin,
@@ -105,6 +109,8 @@ export default function ProductScreen() {
       flag: origin.flag || undefined,
       imageUrl: product.imageUrl ?? undefined,
     });
+    if (buzzed.current === product.gtin) return;
+    buzzed.current = product.gtin;
     // Feel the verdict before reading it: success, warning or error buzz.
     const feedback =
       top.light === 'GREEN'
@@ -114,6 +120,13 @@ export default function ProductScreen() {
           : Haptics.NotificationFeedbackType.Warning;
     Haptics.notificationAsync(feedback).catch(() => {});
   }, [product, input, activeProfiles, addHistory, origin.flag]);
+
+  const scopeOf = (field: 'ingredients' | 'origin') =>
+    product?.ownCorrection?.fields.includes(field)
+      ? ('own' as const)
+      : product?.groupCorrection?.fields.includes(field)
+        ? ('group' as const)
+        : undefined;
 
   const notes: string[] = [];
   if (product) {
@@ -127,9 +140,17 @@ export default function ProductScreen() {
     }
     const own = product.ownCorrection;
     if (own) {
-      notes.push('"Vain sinulle" -merkityt tiedot ovat omia korjauksiasi. Muut näkevät ne, kun ylläpito on tarkistanut ne.');
+      notes.push(
+        '"Vain sinulle" -merkityt tiedot ovat omia korjauksiasi. Muut näkevät ne, kun ylläpito on tarkistanut ne.',
+      );
     }
-    const ownText = !!own?.fields.includes('ingredients');
+    const group = product.groupCorrection;
+    if (group) {
+      notes.push(
+        `"Vain ryhmässä" -merkityt tiedot ovat ryhmäsi lisäyksiä${group.by ? ` (lisääjä: ${group.by})` : ''}. Muut näkevät ne, kun ylläpito on tarkistanut ne.`,
+      );
+    }
+    const ownText = !!own?.fields.includes('ingredients') || !!group?.fields.includes('ingredients');
     if (!ownText && product.verificationStatus === 'community_verified') {
       notes.push('Ainesosateksti on käyttäjän tarkistama.');
     }
@@ -198,8 +219,8 @@ export default function ProductScreen() {
             notes={notes}
             onEditIngredients={goEdit}
             onEditOrigin={goEditOrigin}
-            originScope={product?.ownCorrection?.fields.includes('origin') ? 'own' : undefined}
-            ingredientsScope={product?.ownCorrection?.fields.includes('ingredients') ? 'own' : undefined}
+            originScope={scopeOf('origin')}
+            ingredientsScope={scopeOf('ingredients')}
           />
         ) : null}
 

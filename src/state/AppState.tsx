@@ -10,7 +10,7 @@ import { defaultWheatProfile } from '@/engine/profiles';
 import type { Light, Tier, UserProfile } from '@/engine/types';
 
 const STORAGE_KEY = 'ruokaskanneri/state/v1';
-const MAX_HISTORY = 50;
+const MAX_HISTORY = 300;
 
 export interface HistoryItem {
   id: string;
