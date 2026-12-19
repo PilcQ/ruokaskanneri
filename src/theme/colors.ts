@@ -4,6 +4,8 @@ export const C = {
   redSoft: '#FFCDD2',
   orange: '#C43E00',
   orangeSoft: '#FFE0B2',
+  /** Orange text on orangeSoft (5.4:1). */
+  orangeText: '#A33400',
   green: '#1B5E20',
   greenSoft: '#C8E6C9',
   grey: '#455A64',
@@ -14,6 +16,9 @@ export const C = {
   surface: '#F4F5F7',
   border: '#D0D4DA',
   primary: '#0B4F9C',
+  /** "Vain sinulle / Vain ryhmässä" badge: not yet approved user data. Violet, so it never reads as a traffic light (8.5:1). */
+  scope: '#4527A0',
+  scopeSoft: '#EDE7F6',
 } as const;
 
 export const LIGHT_COLORS = {

@@ -1,4 +1,4 @@
-import { fetchSupabaseProduct, readSupabaseConfig, submitProduct, type ProductRow } from '../supabaseProducts';
+import { fetchSupabaseProduct, readSupabaseConfig, submitCorrection, type ProductRow } from '../supabaseProducts';
 import { lookupProduct } from '../productRepository';
 import { fetchOpenFoodFacts } from '../openFoodFacts';
 
@@ -58,23 +58,42 @@ describe('Supabase products', () => {
     expect((await fetchSupabaseProduct('1', cfg, { fetchImpl: f.impl })).status).toBe('not_found');
   });
 
-  it('submitProduct kutsuu RPC:tä oikeilla parametreilla', async () => {
-    const f = recordingFetch(200, { ...row, verification_status: 'community_verified', ocr_uncertain: false });
-    const r = await submitProduct(
-      { gtin: row.gtin, name: 'Ruisleipä', ingredientsText: 'ruisjauho', originZone: 'FINLAND', userConfirmed: true, ocrUncertain: false },
+  it('submitCorrection lähettää tarkistusjonoon käyttäjän tokenilla', async () => {
+    const f = recordingFetch(200, 42);
+    const r = await submitCorrection(
+      {
+        gtin: row.gtin,
+        name: 'Ruisleipä',
+        ingredientsText: null,
+        originZone: 'EUROPE',
+        originCountry: 'DE',
+        userConfirmed: true,
+        ocrUncertain: false,
+      },
       cfg,
+      'user-token',
       f.impl,
     );
-    expect(r.ok).toBe(true);
-    expect(f.calls[0].url).toBe('https://x.supabase.co/rest/v1/rpc/submit_product');
+    expect(r).toEqual({ ok: true, id: 42 });
+    expect(f.calls[0].url).toBe('https://x.supabase.co/rest/v1/rpc/submit_correction');
+    const h = f.calls[0].init!.headers as Record<string, string>;
+    expect(h.Authorization).toBe('Bearer user-token');
+    expect(h.apikey).toBe('sb_publishable_test');
     expect(JSON.parse(f.calls[0].init!.body as string)).toEqual({
       p_gtin: row.gtin,
       p_name: 'Ruisleipä',
-      p_ingredients_text: 'ruisjauho',
-      p_origin_zone: 'FINLAND',
+      p_ingredients_text: null,
+      p_origin_zone: 'EUROPE',
+      p_origin_country: 'DE',
       p_user_confirmed: true,
       p_ocr_uncertain: false,
     });
+  });
+
+  it('hylätty data (400) ei jää uudelleenyritykseen, palvelinvirhe jää', async () => {
+    const base = { gtin: row.gtin, name: null, ingredientsText: 'x', originZone: null, originCountry: null, userConfirmed: true, ocrUncertain: false };
+    expect(await submitCorrection(base, cfg, 't', recordingFetch(400, {}).impl)).toMatchObject({ ok: false, retry: false });
+    expect(await submitCorrection(base, cfg, 't', recordingFetch(503, {}).impl)).toMatchObject({ ok: false, retry: true });
   });
 });
 

@@ -1,9 +1,11 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Icon } from '@/components/Icon';
 import { BigButton } from '@/components/ui';
 import { parseScannedCode, SUPPORTED_BARCODE_TYPES } from '@/scanner/parseBarcode';
 import { C } from '@/theme/colors';
@@ -21,6 +23,7 @@ export default function ScanScreen() {
     const parsed = parseScannedCode(type, data);
     if (parsed.kind === 'gtin') {
       handled.current = true;
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       router.replace({ pathname: '/product/[code]', params: { code: parsed.gtin } });
       return;
     }
@@ -40,7 +43,7 @@ export default function ScanScreen() {
       <SafeAreaView style={styles.center}>
         <Text style={styles.permTitle}>Kameran käyttöoikeus tarvitaan</Text>
         <Text style={styles.permText}>Kameralla luetaan tuotteen viivakoodi. Kuvia ei tallenneta.</Text>
-        <BigButton label="Salli kamera" icon="📷" onPress={requestPermission} />
+        <BigButton label="Salli kamera" icon="camera" onPress={requestPermission} />
         <BigButton label="Syötä ainesosat käsin" variant="secondary" onPress={() => router.replace('/manual')} />
         <BigButton label="Takaisin" variant="secondary" onPress={() => router.back()} />
       </SafeAreaView>
@@ -59,21 +62,32 @@ export default function ScanScreen() {
       <SafeAreaView style={styles.overlay} pointerEvents="box-none">
         <View style={styles.topBar}>
           <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.topBtn}>
-            <Text style={styles.topBtnLabel}>✕ Sulje</Text>
+            <Icon name="close" size={22} color="#fff" />
+            <Text style={styles.topBtnLabel}>Sulje</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={torch ? 'Sammuta valo' : 'Sytytä valo'}
             onPress={() => setTorch((t) => !t)}
             style={styles.topBtn}>
-            <Text style={styles.topBtnLabel}>{torch ? '🔦 Valo päällä' : '🔦 Valo'}</Text>
+            <Icon name={torch ? 'flashlight' : 'flashlight-off'} size={22} color="#fff" />
+            <Text style={styles.topBtnLabel}>{torch ? 'Valo päällä' : 'Valo'}</Text>
           </Pressable>
         </View>
         <View style={styles.frame} />
         <View style={styles.bottom}>
           <Text style={styles.hint}>Osoita viivakoodia tai QR-koodia</Text>
-          {message ? <Text style={styles.message}>{message}</Text> : null}
-          <BigButton label="Syötä ainesosat käsin" variant="secondary" onPress={() => router.replace('/manual')} />
+          {message ? (
+            <Text style={styles.message} accessibilityLiveRegion="polite" accessibilityRole="alert">
+              {message}
+            </Text>
+          ) : null}
+          <BigButton
+            icon="camera-outline"
+            label="Ei viivakoodia? Kuvaa tuoteseloste"
+            variant="secondary"
+            onPress={() => router.replace({ pathname: '/manual', params: { photo: '1' } })}
+          />
         </View>
       </SafeAreaView>
     </View>
@@ -87,7 +101,7 @@ const styles = StyleSheet.create({
   permText: { fontSize: 17, color: C.textMuted },
   overlay: { flex: 1, justifyContent: 'space-between', padding: 16 },
   topBar: { flexDirection: 'row', justifyContent: 'space-between' },
-  topBtn: { backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  topBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.6)', borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
   topBtnLabel: { color: '#fff', fontSize: 17, fontWeight: '700' },
   frame: {
     alignSelf: 'center',

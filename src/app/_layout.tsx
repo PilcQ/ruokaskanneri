@@ -1,11 +1,18 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { APP_NAME } from '@/constants/app';
+import { sendPendingCorrections } from '@/services/ownCorrections';
 import { AppStateProvider } from '@/state/AppState';
 import { C } from '@/theme/colors';
 
 export default function RootLayout() {
+  // Corrections saved offline are sent for review when the app starts again.
+  useEffect(() => {
+    sendPendingCorrections().catch(() => {});
+  }, []);
   return (
     <SafeAreaProvider>
       <AppStateProvider>
@@ -17,7 +24,7 @@ export default function RootLayout() {
             contentStyle: { backgroundColor: C.bg },
             headerBackTitle: 'Takaisin',
           }}>
-          <Stack.Screen name="index" options={{ title: 'Ruokaskanneri' }} />
+          <Stack.Screen name="index" options={{ title: APP_NAME }} />
           <Stack.Screen name="scan" options={{ title: 'Skannaa', headerShown: false }} />
           <Stack.Screen name="product/[code]" options={{ title: 'Tulos' }} />
           <Stack.Screen name="manual" options={{ title: 'Syötä ainesosat' }} />

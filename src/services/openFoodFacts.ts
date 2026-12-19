@@ -3,6 +3,7 @@
  * https://world.openfoodfacts.org/api/v2/product/{barcode}.json
  */
 
+import { APP_NAME } from '@/constants/app';
 import type { LookupResult, Product } from '@/domain/product';
 
 const BASE_URL = 'https://world.openfoodfacts.org/api/v2/product';
@@ -20,12 +21,13 @@ const FIELDS = [
   'manufacturing_places_tags',
   'traces_tags',
   'allergens_tags',
+  'image_front_url',
   'image_front_small_url',
   'last_modified_t',
 ].join(',');
 
 /** OFF asks API clients to identify themselves with an app name and version. */
-const USER_AGENT = 'Ruokaskanneri/1.0 (React Native)';
+const USER_AGENT = `${APP_NAME.replace(/\s+/g, '')}/1.0 (React Native)`;
 
 interface OffProduct {
   code?: string;
@@ -40,6 +42,7 @@ interface OffProduct {
   manufacturing_places_tags?: string[];
   traces_tags?: string[];
   allergens_tags?: string[];
+  image_front_url?: string;
   image_front_small_url?: string;
   last_modified_t?: number;
 }
@@ -74,7 +77,8 @@ export function mapOffProduct(gtin: string, p: OffProduct): Product {
     countriesTags: p.countries_tags ?? [],
     tracesTags: p.traces_tags ?? [],
     allergensTags: p.allergens_tags ?? [],
-    imageUrl: nonEmpty(p.image_front_small_url),
+    // The 400 px front photo is sharp on phone screens; the small one is only 200 px.
+    imageUrl: nonEmpty(p.image_front_url) ?? nonEmpty(p.image_front_small_url),
     source: 'openfoodfacts',
     verificationStatus: 'external',
     ocrUncertain: false,

@@ -1,0 +1,57 @@
+# Käyttäjien lisäykset ja korjaukset: kuka näkee mitä
+
+Tämä on Ruokavahdin pysyvä periaate kaikelle tiedolle, jonka käyttäjä itse lisää tai korjaa
+(ainesosat, alkuperämaa, tuotekuva ja tulevat kentät). Uusi ominaisuus noudattaa tätä aina.
+
+## Periaate
+
+| Kuka | Milloin näkee |
+|------|---------------|
+| Käyttäjä itse | **Heti** tallennuksen jälkeen, myös ilman verkkoa |
+| Käyttäjän oma ryhmä (esim. perhe) | **Heti** (vaihe 2) |
+| Kaikki muut käyttäjät | **Vasta kun ylläpito on hyväksynyt** lisäyksen |
+
+* Lisäys tallennetaan aina myös palvelimelle (`public.submissions`), jotta ylläpito voi tarkistaa sen.
+  Siihen asti se ei näy muille kuin lähettäjälle (ja ryhmälle).
+* Hyväksyntä kopioi tiedon yhteiseen `public.products`-tauluun ja **irrottaa lähettäjän**
+  (`user_id` tyhjennetään). Hyväksyttyä tietoa ei voi jäljittää henkilöön.
+* Ylläpito ei näe lähettäjää (`admin_pending_submissions()` ei palauta käyttäjätunnuksia).
+* Kyse on terveyteen liittyvästä käytöstä: **allergiaprofiili ei koskaan lähde puhelimesta.**
+  Palvelimelle menee vain tuotetietoa.
+
+## Näkyvä merkintä
+
+Käyttäjän täytyy aina nähdä, onko tieto vasta oma/ryhmän vai yleisesti hyväksytty.
+Merkki näytetään juuri sen kentän kohdalla, jota se koskee (Ainesosat-kortti, Alkuperämaa-kortti, tuotekuva):
+
+| Tila | Merkki | Väri |
+|------|--------|------|
+| Oma, ei vielä tarkistettu | 👤 **Vain sinulle** | violetti |
+| Ryhmän, ei vielä tarkistettu (vaihe 2) | 👥 **Vain ryhmässä** | violetti |
+| Ylläpidon hyväksymä | ei merkkiä (tavallinen tieto) | – |
+
+Violetti on varattu tälle merkille, koska punainen, oranssi, vihreä ja harmaa tarkoittavat
+liikennevaloja eikä niitä saa sekoittaa. Merkin vieressä on teksti, ei pelkkä väri (saavutettavuus).
+
+## Toteutuksen tila
+
+* **Vaihe 1 (tehty):** omat korjaukset (ainesosat, alkuperämaa) paikallisesti + tarkistusjono,
+  anonyymi kirjautuminen, ylläpidon hyväksyntä- ja hylkäysfunktiot, "Vain sinulle" -merkki.
+* **Vaihe 2:** ryhmät (kutsulinkki / QR), ryhmän jäsenet näkevät lisäykset heti, "Vain ryhmässä" -merkki,
+  ilmoitus ryhmälle uudesta lisäyksestä.
+* **Vaihe 3:** ylläpidon tarkistusnäkymä ja päivittäinen koostesähköposti.
+* **Vaihe 4:** tietojen poisto, tietosuojaseloste, hylättyjen poisto 90 päivän jälkeen.
+* **Tuotekuva:** Open Food Factsin kuva näytetään jo. Käyttäjän lisäämä kuva samalla mallilla
+  (Supabase Storage, yksityinen kansio → hyväksytty julkinen) tulee vaiheessa 2.
+
+## Ylläpitäjän lisääminen ja hyväksyntä (toistaiseksi SQL Editorissa)
+
+```sql
+-- ylläpitäjäksi (käyttäjän uuid Supabase Authista)
+insert into private.app_admins (user_id) values ('<uuid>');
+-- jono
+select * from public.admin_pending_submissions();
+-- hyväksy / hylkää
+select public.review_submission(<id>, true);
+select public.review_submission(<id>, false, 'Ei vastaa pakkausta');
+```

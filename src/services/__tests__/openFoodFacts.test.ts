@@ -20,6 +20,14 @@ describe('Open Food Facts', () => {
     expect(p.ingredientsUpdatedAt).toBe('2023-11-14T22:13:20.000Z');
   });
 
+  it('tuotekuva: tarkempi etukuva ensin, pieni varalla', () => {
+    expect(mapOffProduct('1', { image_front_url: 'https://img/400.jpg', image_front_small_url: 'https://img/200.jpg' }).imageUrl).toBe(
+      'https://img/400.jpg',
+    );
+    expect(mapOffProduct('1', { image_front_small_url: 'https://img/200.jpg' }).imageUrl).toBe('https://img/200.jpg');
+    expect(mapOffProduct('1', {}).imageUrl).toBeNull();
+  });
+
   it('käyttää yleistä ainesosatekstiä, jos suomenkielinen puuttuu', () => {
     const p = mapOffProduct('1', { ingredients_text: 'rice, salt', lang: 'en' });
     expect(p.ingredientsText).toBe('rice, salt');

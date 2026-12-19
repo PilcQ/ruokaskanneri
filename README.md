@@ -1,4 +1,4 @@
-# Ruokaskanneri
+# Ruokavahti
 
 Mobiilisovellus (React Native + Expo, iOS ja Android), jolla ruokakaupassa skannataan elintarvikkeen viivakoodi tai GS1-QR-koodi ja nähdään liikennevalolla, sopiiko tuote omaan ruokavalioon. Erityisfokus: **vakava vehnäallergia ja suomalaiset piilovehnät**.
 
@@ -30,7 +30,7 @@ Skannaa terminaalin QR-koodi iPhonen kameralla → avautuu Expo Go:ssa. Kamera, 
 
 Ilman näitä arvoja sovellus käyttää pelkkää Open Food Factsia.
 
-**Tietoturva:** sovellus ei vaadi kirjautumista. Asiakkaat voivat lukea `products`-taulua, mutta kirjoittaa vain `submit_product()`-funktion kautta. Funktio tarkistaa syötteen, kirjaa jokaisen lähetyksen `product_submissions`-tauluun (ei luettavissa sovelluksesta) eikä koskaan anna vahvistamattoman kuvanluvun korvata käyttäjän vahvistamaa tekstiä. SQL-testit: `supabase/tests/products_test.sql`.
+**Tietoturva:** sovellus ei pyydä sähköpostia; se kirjautuu anonyymisti (ota käyttöön: Authentication → Sign In / Providers → *Allow anonymous sign-ins*). Kaikki voivat lukea `products`-taulua, mutta sovellus ei voi kirjoittaa siihen. Käyttäjän korjaukset menevät `submit_correction()`-funktiolla tarkistusjonoon (`submissions`, näkyy vain lähettäjälle), ja ylläpito julkaisee ne `review_submission()`-funktiolla. Periaate ja ylläpidon ohjeet: [docs/kayttajien-lisaykset.md](docs/kayttajien-lisaykset.md). SQL-testit: `supabase/tests/`.
 
 ## Kuvanluku (vaihe 4)
 
@@ -71,7 +71,7 @@ npx eas-cli@latest init           # luo EAS-projektin ja lisää projectId:n app
 npx eas-cli@latest build -p ios --profile production --auto-submit
 ```
 
-Ensimmäisellä kerralla EAS kysyy Apple ID:n ja luo varmenteet ja App Store Connect -sovelluksen itse. Build kestää noin 15–25 min, minkä jälkeen se näkyy TestFlightissa (Applen käsittely vie yleensä 10–30 min). Asenna iPhoneen **TestFlight**-sovellus ja avaa sieltä Ruokaskanneri.
+Ensimmäisellä kerralla EAS kysyy Apple ID:n ja luo varmenteet ja App Store Connect -sovelluksen itse. Build kestää noin 15–25 min, minkä jälkeen se näkyy TestFlightissa (Applen käsittely vie yleensä 10–30 min). Asenna iPhoneen **TestFlight**-sovellus ja avaa sieltä Ruokavahti.
 
 Jos bundle id `fi.ruokaskanneri.app` on jo varattu Applella, vaihda `app.json`in `ios.bundleIdentifier`.
 
@@ -99,7 +99,7 @@ src/
   ocr/                 Kaksiportainen kuvanluku: kuvaus, laatutarkistus, tasojen valinta
   domain/product.ts    Tuotemalli (verification_status, ingredients_updated_at, ocr_uncertain)
   state/AppState.tsx   Profiilit (taulukko → perheprofiilit), tier, historia, AsyncStorage
-  components/          Liikennevalokortti, korostettu ainesosateksti (A−/A+), alkuperäkortti
+  components/          Liikennevalokortti, korostettu ainesosateksti, alkuperäkortti, maavalitsin
 modules/ruoka-ocr/     Paikallinen Expo-moduuli: Apple Vision (Swift) ja ML Kit (Kotlin)
 supabase/              SQL-migraatiot, tietokantatestit ja ocr-transcribe Edge Function
 ```

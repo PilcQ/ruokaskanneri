@@ -13,7 +13,12 @@ export type AllergenId =
   | 'soy'
   | 'fish'
   | 'crustacean'
-  | 'sesame';
+  | 'mollusc'
+  | 'sesame'
+  | 'celery'
+  | 'mustard'
+  | 'lupin'
+  | 'sulphites';
 
 export type WheatStrictness = 'STRICT_WHEAT_ALLERGY' | 'CELIAC_GLUTEN_FREE';
 
