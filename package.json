@@ -45,7 +45,8 @@
     "web": "expo start --web",
     "lint": "eslint src",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:web": "expo export --platform web --output-dir dist && node -e \"const f=require('fs');f.copyFileSync('dist/index.html','dist/404.html');f.writeFileSync('dist/.nojekyll','')\""
   },
   "private": true,
   "jest": {
