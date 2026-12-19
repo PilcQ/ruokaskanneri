@@ -51,6 +51,7 @@ export default function ProductScreen() {
   const origin = useMemo(
     () =>
       classifyOrigin({
+        manualZone: product?.originZone ?? undefined,
         manufacturingPlacesTags: product?.manufacturingPlacesTags,
         originsTags: product?.originsTags,
         countriesTags: product?.countriesTags,
@@ -71,6 +72,9 @@ export default function ProductScreen() {
   if (product) {
     if (product.ingredientsLang && product.ingredientsLang !== 'fi') {
       notes.push('Suomenkielistä ainesosaluetteloa ei löytynyt – tarkistettu muunkielinen teksti.');
+    }
+    if (product.verificationStatus === 'community_verified') {
+      notes.push('Ainesosateksti on käyttäjän tarkistama.');
     }
     if (product.verificationStatus === 'community_ocr_unverified') {
       notes.push('Ainesosateksti on luettu kuvasta, eikä sitä ole vielä vahvistettu.');

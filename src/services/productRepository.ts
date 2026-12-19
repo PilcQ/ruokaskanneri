@@ -1,15 +1,24 @@
 /**
- * Product lookup chain. Phase 2: Open Food Facts only.
- * Phase 3 will insert the Supabase source first: Supabase -> Open Food Facts -> not found.
+ * Product lookup chain: Supabase (community data) -> Open Food Facts -> not found.
+ * Supabase is skipped when it is not configured, so the app also runs without a backend.
  */
 
 import type { LookupResult } from '@/domain/product';
 
 import { fetchOpenFoodFacts } from './openFoodFacts';
+import { fetchSupabaseProduct, readSupabaseConfig } from './supabaseProducts';
 
 export type ProductSourceFn = (gtin: string) => Promise<LookupResult>;
 
-export const DEFAULT_SOURCES: ProductSourceFn[] = [(gtin) => fetchOpenFoodFacts(gtin)];
+export function buildDefaultSources(): ProductSourceFn[] {
+  const cfg = readSupabaseConfig();
+  const sources: ProductSourceFn[] = [];
+  if (cfg) sources.push((gtin) => fetchSupabaseProduct(gtin, cfg));
+  sources.push((gtin) => fetchOpenFoodFacts(gtin));
+  return sources;
+}
+
+export const DEFAULT_SOURCES: ProductSourceFn[] = buildDefaultSources();
 
 /**
  * Tries each source in order. A product without Finnish/any ingredient text is still

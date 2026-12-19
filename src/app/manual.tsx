@@ -3,10 +3,11 @@ import { useMemo, useState } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ResultView } from '@/components/ResultView';
-import { Chip, Section, styles as ui } from '@/components/ui';
+import { BigButton, Chip, Section, styles as ui } from '@/components/ui';
 import { EXAMPLES, type ExampleText } from '@/engine/examples';
 import { classifyOrigin, type OriginZone } from '@/engine/originClassifier';
 import type { EngineInput } from '@/engine/types';
+import { readSupabaseConfig, submitProduct } from '@/services/supabaseProducts';
 import { C } from '@/theme/colors';
 
 type Zone = Exclude<OriginZone, 'UNKNOWN'>;
@@ -23,6 +24,20 @@ export default function ManualScreen() {
   const [text, setText] = useState('');
   const [zone, setZone] = useState<Zone | null>(null);
   const [example, setExample] = useState<ExampleText | null>(null);
+  const [name, setName] = useState('');
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const supabase = useMemo(() => readSupabaseConfig(), []);
+  const canSave = !!gtin && !!supabase && text.trim().length >= 3 && saveState !== 'saving';
+
+  const save = async () => {
+    if (!gtin || !supabase) return;
+    setSaveState('saving');
+    const r = await submitProduct(
+      { gtin, name: name.trim() || null, ingredientsText: text.trim(), originZone: zone, userConfirmed: true, ocrUncertain: false },
+      supabase,
+    );
+    setSaveState(r.ok ? 'saved' : 'error');
+  };
 
   const input = useMemo<EngineInput>(
     () => ({
@@ -39,7 +54,18 @@ export default function ManualScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-        {gtin ? <Text style={ui.muted}>Viivakoodi {gtin}</Text> : null}
+        {gtin ? (
+          <Section title={`Tuote (viivakoodi ${gtin})`}>
+            <TextInput
+              value={name}
+              onChangeText={setName}
+              placeholder="Tuotteen nimi (valinnainen)"
+              placeholderTextColor={C.textMuted}
+              style={[styles.input, { minHeight: 0 }]}
+              accessibilityLabel="Tuotteen nimi"
+            />
+          </Section>
+        ) : null}
 
         <Section title="Ainesosaluettelo">
           <TextInput
@@ -89,6 +115,23 @@ export default function ManualScreen() {
             <ResultView input={input} origin={origin} gtin={gtin} />
           </Section>
         ) : null}
+
+        {gtin && supabase ? (
+          <Section title="Tallenna muille">
+            <Text style={ui.muted}>
+              Tarkista, että teksti vastaa pakkausta. Tallennettu tieto näytetään seuraavalla skannauksella kaikille
+              käyttäjän tarkistamana.
+            </Text>
+            <BigButton
+              icon="💾"
+              label={saveState === 'saving' ? 'Tallennetaan…' : 'Tarkistin tekstin – tallenna'}
+              onPress={save}
+              disabled={!canSave}
+            />
+            {saveState === 'saved' ? <Text style={styles.ok}>✅ Tallennettu.</Text> : null}
+            {saveState === 'error' ? <Text style={styles.err}>Tallennus epäonnistui. Yritä uudelleen.</Text> : null}
+          </Section>
+        ) : null}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -96,6 +139,8 @@ export default function ManualScreen() {
 
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 20, paddingBottom: 60 },
+  ok: { fontSize: 16, fontWeight: '700', color: C.green },
+  err: { fontSize: 16, fontWeight: '700', color: C.red },
   input: {
     minHeight: 140,
     borderWidth: 2,

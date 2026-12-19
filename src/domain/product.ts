@@ -22,6 +22,8 @@ export interface Product {
   tracesTags: string[];
   allergensTags: string[];
   imageUrl: string | null;
+  /** Manual origin quick pick saved by the community (FINLAND | NORDIC | EUROPE | WORLD). */
+  originZone?: 'FINLAND' | 'NORDIC' | 'EUROPE' | 'WORLD' | null;
   source: ProductSource;
   verificationStatus: VerificationStatus;
   /** True if any part of the text was uncertain when read from a photo. */

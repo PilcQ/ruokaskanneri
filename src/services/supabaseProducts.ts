@@ -1,0 +1,137 @@
+/**
+ * Supabase product source, using the Data API (PostgREST) directly with fetch.
+ * No SDK needed, works in Expo Go. Configure with EXPO_PUBLIC_SUPABASE_URL and
+ * EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY (the publishable key is safe in the app; RLS protects the data).
+ */
+
+import type { LookupResult, Product, VerificationStatus } from '@/domain/product';
+import type { OriginZone } from '@/engine/originClassifier';
+
+export interface SupabaseConfig {
+  url: string;
+  key: string;
+}
+
+// Expo inlines EXPO_PUBLIC_* only when read as literal process.env.NAME expressions.
+const BUILD_ENV = {
+  EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+};
+
+export function readSupabaseConfig(env: Record<string, string | undefined> = BUILD_ENV): SupabaseConfig | null {
+  const url = env.EXPO_PUBLIC_SUPABASE_URL?.replace(/\/+$/, '');
+  const key = env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  return url && key ? { url, key } : null;
+}
+
+/** Row shape of public.products. */
+export interface ProductRow {
+  gtin: string;
+  name: string | null;
+  brand: string | null;
+  ingredients_text: string | null;
+  ingredients_lang: string | null;
+  origin_zone: Exclude<OriginZone, 'UNKNOWN'> | null;
+  manufacturing_places_tags: string[] | null;
+  origins_tags: string[] | null;
+  traces_tags: string[] | null;
+  allergens_tags: string[] | null;
+  source: 'community' | 'openfoodfacts';
+  verification_status: VerificationStatus;
+  ocr_uncertain: boolean;
+  ingredients_updated_at: string | null;
+}
+
+export function mapProductRow(r: ProductRow): Product {
+  return {
+    gtin: r.gtin,
+    name: r.name,
+    brand: r.brand,
+    ingredientsText: r.ingredients_text,
+    ingredientsLang: r.ingredients_lang,
+    manufacturingPlacesTags: r.manufacturing_places_tags ?? [],
+    originsTags: r.origins_tags ?? [],
+    countriesTags: [],
+    tracesTags: r.traces_tags ?? [],
+    allergensTags: r.allergens_tags ?? [],
+    imageUrl: null,
+    originZone: r.origin_zone,
+    source: 'supabase',
+    verificationStatus: r.verification_status,
+    ocrUncertain: r.ocr_uncertain,
+    ingredientsUpdatedAt: r.ingredients_updated_at,
+  };
+}
+
+const headers = (cfg: SupabaseConfig) => ({
+  // New publishable keys are not JWTs: send them only in the apikey header.
+  apikey: cfg.key,
+  Accept: 'application/json',
+  'Content-Type': 'application/json',
+});
+
+async function withTimeout<T>(ms: number, run: (signal: AbortSignal) => Promise<T>): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await run(controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchSupabaseProduct(
+  gtin: string,
+  cfg: SupabaseConfig,
+  opts: { timeoutMs?: number; fetchImpl?: typeof fetch } = {},
+): Promise<LookupResult> {
+  const { timeoutMs = 5000, fetchImpl = fetch } = opts;
+  try {
+    return await withTimeout(timeoutMs, async (signal) => {
+      const res = await fetchImpl(
+        `${cfg.url}/rest/v1/products?gtin=eq.${encodeURIComponent(gtin)}&select=*&limit=1`,
+        { headers: headers(cfg), signal },
+      );
+      if (!res.ok) return { status: 'error', gtin, message: `HTTP ${res.status}` } as const;
+      const rows = (await res.json()) as ProductRow[];
+      return rows.length ? ({ status: 'found', product: mapProductRow(rows[0]) } as const) : ({ status: 'not_found', gtin } as const);
+    });
+  } catch {
+    return { status: 'error', gtin, message: 'Verkkovirhe' };
+  }
+}
+
+export interface ProductSubmission {
+  gtin: string;
+  name: string | null;
+  ingredientsText: string;
+  originZone: Exclude<OriginZone, 'UNKNOWN'> | null;
+  /** The user read the text through and confirmed it. */
+  userConfirmed: boolean;
+  ocrUncertain: boolean;
+}
+
+export async function submitProduct(
+  s: ProductSubmission,
+  cfg: SupabaseConfig,
+  fetchImpl: typeof fetch = fetch,
+): Promise<{ ok: true; product: Product } | { ok: false; message: string }> {
+  try {
+    const res = await fetchImpl(`${cfg.url}/rest/v1/rpc/submit_product`, {
+      method: 'POST',
+      headers: headers(cfg),
+      body: JSON.stringify({
+        p_gtin: s.gtin,
+        p_name: s.name,
+        p_ingredients_text: s.ingredientsText,
+        p_origin_zone: s.originZone,
+        p_user_confirmed: s.userConfirmed,
+        p_ocr_uncertain: s.ocrUncertain,
+      }),
+    });
+    if (!res.ok) return { ok: false, message: `HTTP ${res.status}` };
+    return { ok: true, product: mapProductRow((await res.json()) as ProductRow) };
+  } catch {
+    return { ok: false, message: 'Verkkovirhe' };
+  }
+}
