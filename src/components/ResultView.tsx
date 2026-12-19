@@ -83,7 +83,7 @@ export function ResultView({
         </View>
       ) : null}
 
-      <OriginCard origin={origin} />
+      <OriginCard origin={origin} onEdit={onEditIngredients} />
 
       {input.text ? (
         <IngredientText
