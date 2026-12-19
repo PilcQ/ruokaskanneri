@@ -1,8 +1,10 @@
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton, styles as ui } from '@/components/ui';
 import { ALLERGEN_LABELS_FI } from '@/engine/terms';
+import { parseScannedCode } from '@/scanner/parseBarcode';
 import type { UserProfile } from '@/engine/types';
 import { useAppState } from '@/state/AppState';
 import { C, LIGHT_COLORS } from '@/theme/colors';
@@ -15,6 +17,24 @@ function profileSummary(p: UserProfile): string {
 
 export default function Home() {
   const { activeProfiles, state } = useAppState();
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+
+  // Typing the barcode is a fallback when the camera can't read it (glare, browsers without a scanner).
+  const openCode = () => {
+    const parsed = parseScannedCode('manual', code.replace(/\s+/g, ''));
+    if (parsed.kind === 'gtin') {
+      setCodeError(null);
+      setCode('');
+      router.push({ pathname: '/product/[code]', params: { code: parsed.gtin } });
+    } else {
+      setCodeError(
+        parsed.reason === 'invalid-check-digit'
+          ? 'Tarkista numerot – viivakoodin tarkistusnumero ei täsmää.'
+          : 'Syötä viivakoodin numerot (8, 12 tai 13 numeroa).',
+      );
+    }
+  };
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -28,6 +48,34 @@ export default function Home() {
       </View>
 
       <BigButton icon="📷" label="Skannaa viivakoodi" onPress={() => router.push('/scan')} />
+      <View style={styles.codeBox}>
+        <Text style={ui.sectionTitle}>Tai kirjoita viivakoodin numerot</Text>
+        <View style={styles.codeRow}>
+          <TextInput
+            value={code}
+            onChangeText={(v) => {
+              setCode(v);
+              setCodeError(null);
+            }}
+            onSubmitEditing={openCode}
+            placeholder="esim. 6412345678907"
+            placeholderTextColor={C.textMuted}
+            keyboardType="number-pad"
+            inputMode="numeric"
+            returnKeyType="search"
+            style={styles.codeInput}
+            accessibilityLabel="Viivakoodin numerot"
+          />
+          <Pressable
+            accessibilityRole="button"
+            onPress={openCode}
+            disabled={code.trim().length === 0}
+            style={({ pressed }) => [styles.codeBtn, code.trim().length === 0 && { opacity: 0.45 }, pressed && { opacity: 0.75 }]}>
+            <Text style={styles.codeBtnLabel}>Hae</Text>
+          </Pressable>
+        </View>
+        {codeError ? <Text style={styles.codeError}>{codeError}</Text> : null}
+      </View>
       <BigButton
         icon="⌨️"
         label="Syötä ainesosat käsin"
@@ -66,6 +114,25 @@ const styles = StyleSheet.create({
   profileBox: { backgroundColor: C.surface, borderRadius: 16, padding: 16, gap: 4 },
   profileTitle: { fontSize: 14, fontWeight: '800', color: C.textMuted, letterSpacing: 0.4 },
   profileLine: { fontSize: 17, color: C.text },
+  codeBox: { gap: 8 },
+  codeRow: { flexDirection: 'row', gap: 8 },
+  codeInput: {
+    flex: 1,
+    minWidth: 0,
+    width: '100%',
+    minHeight: 52,
+    borderWidth: 2,
+    borderColor: C.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    fontSize: 20,
+    color: C.text,
+    backgroundColor: '#fff',
+    letterSpacing: 1,
+  },
+  codeBtn: { minWidth: 72, borderRadius: 12, backgroundColor: C.primary, alignItems: 'center', justifyContent: 'center' },
+  codeBtnLabel: { color: '#fff', fontSize: 18, fontWeight: '800' },
+  codeError: { color: C.red, fontSize: 15, fontWeight: '700' },
   history: { marginTop: 10, gap: 8 },
   historyRow: {
     flexDirection: 'row',
