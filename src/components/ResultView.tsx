@@ -34,7 +34,7 @@ export function ResultView({
   gtin?: string | null;
   notes?: string[];
 }) {
-  const { activeProfiles, state, setTextScale } = useAppState();
+  const { activeProfiles } = useAppState();
   const results = useMemo(() => evaluateForProfiles(input, activeProfiles), [input, activeProfiles]);
   const [showWhy, setShowWhy] = useState(false);
   const primary = results[0];
@@ -87,8 +87,6 @@ export function ResultView({
         <IngredientText
           text={input.text}
           highlights={primary.result.highlights}
-          scale={state.textScale}
-          onScale={setTextScale}
         />
       ) : null}
 

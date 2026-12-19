@@ -27,6 +27,7 @@ export interface PersistedState {
   /** Profiles checked on every scan (one for now, several with family profiles). */
   activeProfileIds: string[];
   tier: Tier;
+  /** No longer used: text follows the phone's text size setting. Kept so saved state still loads. */
   textScale: number;
   history: HistoryItem[];
   /** When the user acknowledged the first-run safety notice. Missing = show it. */
@@ -46,7 +47,6 @@ interface Ctx {
   addProfile: (p: UserProfile) => void;
   removeProfile: (id: string) => void;
   setActiveProfileIds: (ids: string[]) => void;
-  setTextScale: (s: number) => void;
   addHistory: (item: Omit<HistoryItem, 'id' | 'at'>) => void;
   clearHistory: () => void;
   acceptDisclaimer: () => void;
@@ -96,10 +96,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setState((s) => ({ ...s, activeProfileIds: ids.length ? ids : [s.profiles[0].id] }));
   }, []);
 
-  const setTextScale = useCallback((textScale: number) => {
-    setState((s) => ({ ...s, textScale: Math.min(2.2, Math.max(0.8, Math.round(textScale * 10) / 10)) }));
-  }, []);
-
   const addHistory = useCallback((item: Omit<HistoryItem, 'id' | 'at'>) => {
     setState((s) => {
       const rest = s.history.filter((h) => !(item.gtin && h.gtin === item.gtin));
@@ -129,7 +125,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       addProfile,
       removeProfile,
       setActiveProfileIds,
-      setTextScale,
       addHistory,
       clearHistory,
       acceptDisclaimer,
@@ -142,7 +137,6 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       addProfile,
       removeProfile,
       setActiveProfileIds,
-      setTextScale,
       addHistory,
       clearHistory,
       acceptDisclaimer,
