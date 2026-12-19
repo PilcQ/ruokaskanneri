@@ -90,13 +90,15 @@ export async function fetchSupabaseProduct(
   const { timeoutMs = 5000, fetchImpl = fetch } = opts;
   try {
     return await withTimeout(timeoutMs, async (signal) => {
-      const res = await fetchImpl(
-        `${cfg.url}/rest/v1/products?gtin=eq.${encodeURIComponent(gtin)}&select=*&limit=1`,
-        { headers: headers(cfg), signal },
-      );
+      const res = await fetchImpl(`${cfg.url}/rest/v1/products?gtin=eq.${encodeURIComponent(gtin)}&select=*&limit=1`, {
+        headers: headers(cfg),
+        signal,
+      });
       if (!res.ok) return { status: 'error', gtin, message: `HTTP ${res.status}` } as const;
       const rows = (await res.json()) as ProductRow[];
-      return rows.length ? ({ status: 'found', product: mapProductRow(rows[0]) } as const) : ({ status: 'not_found', gtin } as const);
+      return rows.length
+        ? ({ status: 'found', product: mapProductRow(rows[0]) } as const)
+        : ({ status: 'not_found', gtin } as const);
     });
   } catch {
     return { status: 'error', gtin, message: 'Verkkovirhe' };
@@ -140,9 +142,60 @@ export async function submitCorrection(
       }),
     });
     // 4xx other than auth/rate errors means the data itself was refused: don't retry forever.
-    if (!res.ok) return { ok: false, message: `HTTP ${res.status}`, retry: res.status >= 500 || [401, 403, 429].includes(res.status) };
+    if (!res.ok)
+      return {
+        ok: false,
+        message: `HTTP ${res.status}`,
+        retry: res.status >= 500 || [401, 403, 429].includes(res.status),
+      };
     return { ok: true, id: Number(await res.json()) };
   } catch {
     return { ok: false, message: 'Verkkovirhe', retry: true };
+  }
+}
+
+export interface OwnSubmissionRow {
+  id: number;
+  gtin: string;
+  status: 'pending' | 'approved' | 'rejected';
+  reject_reason: string | null;
+}
+
+/**
+ * The signed-in user's own submissions (RLS returns only their rows). Approved rows are detached
+ * from the user on approval, so they no longer appear here: a sent id that is missing = approved.
+ */
+export async function fetchOwnSubmissions(
+  cfg: SupabaseConfig,
+  accessToken: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<OwnSubmissionRow[] | null> {
+  try {
+    const res = await fetchImpl(
+      `${cfg.url}/rest/v1/submissions?select=id,gtin,status,reject_reason&order=id.desc&limit=1000`,
+      { headers: { ...headers(cfg), Authorization: `Bearer ${accessToken}` } },
+    );
+    if (!res.ok) return null;
+    return (await res.json()) as OwnSubmissionRow[];
+  } catch {
+    return null;
+  }
+}
+
+/** Withdraws the user's not yet reviewed corrections of one product. */
+export async function withdrawOwnPending(
+  gtin: string,
+  cfg: SupabaseConfig,
+  accessToken: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<boolean> {
+  try {
+    const res = await fetchImpl(
+      `${cfg.url}/rest/v1/submissions?gtin=eq.${encodeURIComponent(gtin)}&status=eq.pending`,
+      { method: 'DELETE', headers: { ...headers(cfg), Authorization: `Bearer ${accessToken}` } },
+    );
+    return res.ok;
+  } catch {
+    return false;
   }
 }

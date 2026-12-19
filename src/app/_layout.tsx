@@ -29,6 +29,7 @@ export default function RootLayout() {
           <Stack.Screen name="product/[code]" options={{ title: 'Tulos' }} />
           <Stack.Screen name="manual" options={{ title: 'Syötä ainesosat' }} />
           <Stack.Screen name="settings" options={{ title: 'Asetukset' }} />
+          <Stack.Screen name="omat" options={{ title: 'Omat tiedot' }} />
         </Stack>
       </AppStateProvider>
     </SafeAreaProvider>
