@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
@@ -8,6 +8,7 @@ import { defaultWheatProfile } from '@/engine/profiles';
 import { EU_ALLERGENS } from '@/constants/allergens';
 import { ALLERGEN_LABELS_FI, EXTRA_LABELS_FI } from '@/engine/terms';
 import type { AllergenId, ExtraId, TraceSetting, UserProfile, WheatStrictness } from '@/engine/types';
+import { checkAdmin, wasAdmin } from '@/services/admin';
 import { useAppState } from '@/state/AppState';
 import { C } from '@/theme/colors';
 
@@ -43,6 +44,17 @@ export default function SettingsScreen() {
   const set = (patch: Partial<UserProfile>) => updateProfile({ ...profile, ...patch });
   const strictHelp = STRICTNESS.find((s) => s.value === profile.wheatStrictness)?.help;
 
+  // The review row shows only for admins (the server checks every call anyway).
+  const [isAdmin, setIsAdmin] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    wasAdmin().then((v) => alive && setIsAdmin(v));
+    checkAdmin().then((c) => alive && c.status !== 'offline' && setIsAdmin(c.status === 'admin'));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Pressable
@@ -56,6 +68,19 @@ export default function SettingsScreen() {
         </View>
         <Icon name="chevron-right" size={26} color={C.textMuted} />
       </Pressable>
+      {isAdmin ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/yllapito')}
+          style={({ pressed }) => [setStyles.groupRow, pressed && { opacity: 0.7 }]}>
+          <Icon name="clipboard-check-outline" size={28} color={C.primary} />
+          <View style={{ flex: 1 }}>
+            <Text style={setStyles.groupTitle}>Ylläpito</Text>
+            <Text style={setStyles.groupText}>Tarkista käyttäjien lisäykset</Text>
+          </View>
+          <Icon name="chevron-right" size={26} color={C.textMuted} />
+        </Pressable>
+      ) : null}
 
       <Section title="Profiilit">
         {state.profiles.map((p) => {

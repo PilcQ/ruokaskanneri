@@ -39,7 +39,8 @@ liikennevaloja eikä niitä saa sekoittaa. Merkin vieressä on teksti, ei pelkk�
   anonyymi kirjautuminen, ylläpidon hyväksyntä- ja hylkäysfunktiot, "Vain sinulle" -merkki.
 * **Vaihe 2 (tehty):** ryhmät (kutsukoodi ja -linkki), ryhmän jäsenet näkevät lisäykset heti,
   "Vain ryhmässä" -merkki, Omat tiedot -sivu ja pisteet. Myöhemmin: QR-koodi ja ilmoitus ryhmälle.
-* **Vaihe 3:** ylläpidon tarkistusnäkymä ja päivittäinen koostesähköposti.
+* **Vaihe 3:** ylläpidon tarkistusnäkymä (tehty: Asetukset → Ylläpito, `/yllapito`) ja päivittäinen
+  koostesähköposti (myöhemmin).
 * **Vaihe 4:** tietojen poisto, tietosuojaseloste, hylättyjen poisto 90 päivän jälkeen.
 * **Tuotekuva (tehty):** Open Food Factsin kuva näytetään ensin. Jos sitä ei ole, käyttäjä voi lisätä kuvan.
   Kuva pienennetään 800 px:n JPEG:ksi (EXIF-tiedot, kuten sijainti, poistuvat) ja tallennetaan yksityiseen
@@ -47,7 +48,14 @@ liikennevaloja eikä niitä saa sekoittaa. Merkin vieressä on teksti, ei pelkk�
   lisääjä ja hänen ryhmänsä, ja hyväksynnän jälkeen kaikki (`products.image_path`). Sovellus näyttää kuvat
   lyhytaikaisilla allekirjoitetuilla osoitteilla; säilö ei ole koskaan julkinen.
 
-## Ylläpitäjän lisääminen ja hyväksyntä (toistaiseksi SQL Editorissa)
+## Ylläpitäjän lisääminen ja hyväksyntä
+
+Sovelluksessa: avaa `/yllapito` (selaimessa https://pilcq.github.io/ruokaskanneri-web/yllapito). Jos et ole
+ylläpitäjä, sivu näyttää laitteen tunnuksen. Lisää se alla olevalla SQL-lauseella, niin samalla laitteella tai
+selaimella näkyy Asetuksissa rivi "Ylläpito": jono, tuotekuva, hyväksy kaikille tai hylkää syyn kanssa.
+Tunnus on laite- tai selainkohtainen (anonyymi kirjautuminen).
+
+SQL Editorissa sama onnistuu näin:
 
 ```sql
 -- ylläpitäjäksi (käyttäjän uuid Supabase Authista)
