@@ -36,6 +36,7 @@ export default function RootLayout() {
           <Stack.Screen name="omat" options={{ title: 'Omat tiedot' }} />
           <Stack.Screen name="ryhma" options={{ title: 'Oma ryhmä' }} />
           <Stack.Screen name="liity" options={{ title: 'Liity ryhmään' }} />
+          <Stack.Screen name="yllapito" options={{ title: 'Ylläpito' }} />
         </Stack>
       </AppStateProvider>
     </SafeAreaProvider>
