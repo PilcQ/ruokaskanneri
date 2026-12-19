@@ -3,12 +3,13 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 
 import { BigButton, Chip, Section, Segmented, styles as ui } from '@/components/ui';
 import { defaultWheatProfile } from '@/engine/profiles';
+import { EU_ALLERGENS } from '@/constants/allergens';
 import { ALLERGEN_LABELS_FI, EXTRA_LABELS_FI } from '@/engine/terms';
 import type { AllergenId, ExtraId, TraceSetting, UserProfile, WheatStrictness } from '@/engine/types';
 import { useAppState } from '@/state/AppState';
 import { C } from '@/theme/colors';
 
-const ALLERGENS: AllergenId[] = ['wheat', 'gluten', 'milk', 'egg', 'nuts', 'peanut', 'soy', 'fish', 'crustacean', 'sesame'];
+const ALLERGENS: AllergenId[] = ['wheat', ...EU_ALLERGENS.map((a) => a.id)];
 const EXTRAS: ExtraId[] = ['lactose', 'palm_oil', 'sweeteners'];
 
 const STRICTNESS: { value: WheatStrictness; label: string; help: string }[] = [

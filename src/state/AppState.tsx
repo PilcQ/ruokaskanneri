@@ -18,6 +18,8 @@ export interface HistoryItem {
   name: string;
   light: Light;
   headline: string;
+  /** Flag emoji of the origin country/region, when known. */
+  flag?: string;
   at: string;
 }
 

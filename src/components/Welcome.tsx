@@ -4,26 +4,34 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { APP_NAME } from '@/constants/app';
-import type { WheatStrictness } from '@/engine/types';
+import { EU_ALLERGENS } from '@/constants/allergens';
+import { toggleAllergen } from '@/engine/profiles';
+import type { AllergenId, UserProfile } from '@/engine/types';
 import { C, LIGHT_COLORS } from '@/theme/colors';
 
 import { Icon, type IconName } from './Icon';
 import { BigButton } from './ui';
 
-const DIETS: { value: WheatStrictness; icon: IconName; title: string; text: string }[] = [
+type Choice = { key: string; icon: IconName; title: string; text: string };
+
+const MAIN_CHOICES: Choice[] = [
   {
-    value: 'STRICT_WHEAT_ALLERGY',
+    key: 'wheat',
     icon: 'barley-off',
     title: 'Vehnäallergia',
-    text: 'Tiukin tarkistus. Epäselvät ainesosat, kuten tärkkelys tai glukoosisiirappi, merkitään punaisella, ellei turvallista alkuperää mainita.',
+    text: 'Tiukin tarkistus: myös epäselvät piilovehnät, kuten tärkkelys ilman alkuperää, ovat punaisia.',
   },
   {
-    value: 'CELIAC_GLUTEN_FREE',
+    key: 'gluten',
     icon: 'grain',
     title: 'Keliakia (gluteeniton)',
-    text: 'Vehnä, ohra, ruis ja kaura tunnistetaan. EU:n mukaan gluteenittomat tärkkelystuotteet, kuten glukoosisiirappi, hyväksytään.',
+    text: 'Vehnä, ruis, ohra ja kaura. EU:n mukaan gluteenittomat tärkkelystuotteet hyväksytään.',
   },
+  { key: 'peanut', icon: 'peanut-outline', title: 'Maapähkinä', text: 'Eri kuin puupähkinät. Reaktiot usein vakavia.' },
+  { key: 'egg', icon: 'egg-outline', title: 'Kananmuna', text: 'Myös munanvalkuainen ja lysotsyymi.' },
+  { key: 'nuts', icon: 'nut', title: 'Pähkinät', text: 'Manteli, hasselpähkinä, cashew, pistaasi ym.' },
 ];
+const MAIN_KEYS = new Set(MAIN_CHOICES.map((c) => c.key));
 
 const LIGHTS: { color: string; icon: IconName; title: string; text: string }[] = [
   { color: LIGHT_COLORS.RED, icon: 'close-octagon', title: 'Punainen', text: 'Ei sovi tai alkuperä on epäselvä.' },
@@ -34,15 +42,18 @@ const LIGHTS: { color: string; icon: IconName; title: string; text: string }[] =
 const STEPS = 3;
 
 export function Welcome({
-  diet,
-  onChooseDiet,
+  profile,
+  onChangeProfile,
   onAccept,
 }: {
-  diet: WheatStrictness;
-  onChooseDiet: (d: WheatStrictness) => void;
+  profile: UserProfile;
+  onChangeProfile: (p: UserProfile) => void;
   onAccept: () => void;
 }) {
   const [step, setStep] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+  const toggle = (id: AllergenId) => onChangeProfile(toggleAllergen(profile, id));
+  const otherCount = profile.allergens.filter((a) => !MAIN_KEYS.has(a)).length;
 
   if (step === 0) {
     return (
@@ -57,7 +68,7 @@ export function Welcome({
           </View>
           <View style={styles.heroPoints}>
             {[
-              { icon: 'barley' as IconName, text: 'Tunnistaa erityisesti suomalaiset piilovehnät' },
+              { icon: 'barley' as IconName, text: 'Tunnistaa piilovehnät ja epäselvät ainesosat' },
               { icon: 'food-apple-outline' as IconName, text: 'Huomioi myös muut allergiat ja ruokarajoitteet' },
               { icon: 'earth' as IconName, text: 'Auttaa ymmärtämään, mistä tuote on peräisin' },
               { icon: 'wifi-off' as IconName, text: 'Toimii kaupassa myös ilman verkkoa' },
@@ -83,32 +94,54 @@ export function Welcome({
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Dots step={step} />
-      {step === 1 ? (
+      {step === 1 && showAll ? (
         <>
           <Text style={styles.title} accessibilityRole="header">
-            Mitä tarkistetaan?
+            Kaikki allergeenit
           </Text>
-          <Text style={styles.lead}>Valitse lähtökohta. Muut allergiat ja tarkemmat asetukset voit lisätä myöhemmin.</Text>
-          {DIETS.map((d) => {
-            const selected = d.value === diet;
-            return (
-              <Pressable
-                key={d.value}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                onPress={() => onChooseDiet(d.value)}
-                style={({ pressed }) => [styles.option, selected && styles.optionSelected, pressed && { opacity: 0.8 }]}>
-                <View style={[styles.optionIcon, selected && { backgroundColor: C.primary }]}>
-                  <Icon name={d.icon} size={28} color={selected ? '#fff' : C.primary} />
-                </View>
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.optionTitle}>{d.title}</Text>
-                  <Text style={styles.optionText}>{d.text}</Text>
-                </View>
-                <Icon name={selected ? 'radiobox-marked' : 'radiobox-blank'} size={26} color={C.primary} />
-              </Pressable>
-            );
-          })}
+          <Text style={styles.lead}>EU:n 14 allergeenia, jotka on aina merkittävä pakkaukseen. Valitse kaikki, joita vältät.</Text>
+          {EU_ALLERGENS.map((a) => (
+            <CheckRow
+              key={a.id}
+              title={a.title}
+              text={a.detail}
+              selected={profile.allergens.includes(a.id)}
+              onPress={() => toggle(a.id)}
+            />
+          ))}
+          <BigButton label="Valmis" onPress={() => setShowAll(false)} />
+        </>
+      ) : step === 1 ? (
+        <>
+          <Text style={styles.title} accessibilityRole="header">
+            Mitä vältät?
+          </Text>
+          <Text style={styles.lead}>Valitse yksi tai useampi. Voit muuttaa valintoja myöhemmin asetuksista.</Text>
+          {MAIN_CHOICES.map((c) => (
+            <CheckRow
+              key={c.key}
+              icon={c.icon}
+              title={c.title}
+              text={c.text}
+              selected={profile.allergens.includes(c.key as AllergenId)}
+              onPress={() => toggle(c.key as AllergenId)}
+            />
+          ))}
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setShowAll(true)}
+            style={({ pressed }) => [styles.moreRow, pressed && { opacity: 0.7 }]}>
+            <View style={styles.optionIcon}>
+              <Icon name="format-list-checks" size={26} color={C.primary} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.moreTitle}>Muut allergeenit</Text>
+              <Text style={styles.optionText}>
+                {otherCount > 0 ? `${otherCount} valittu · ` : ''}maito, soija, kala, selleri, sinappi ym.
+              </Text>
+            </View>
+            <Icon name="chevron-right" size={28} color={C.primary} />
+          </Pressable>
           <BigButton label="Jatka" onPress={() => setStep(2)} />
         </>
       ) : (
@@ -140,10 +173,47 @@ export function Welcome({
           <BigButton label="Ymmärrän, aloitetaan" onPress={onAccept} />
         </>
       )}
-      <Pressable accessibilityRole="button" onPress={() => setStep(step - 1)} style={styles.back}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => (showAll ? setShowAll(false) : setStep(step - 1))}
+        style={styles.back}>
         <Text style={styles.backLabel}>Takaisin</Text>
       </Pressable>
     </ScrollView>
+  );
+}
+
+function CheckRow({
+  icon,
+  title,
+  text,
+  selected,
+  onPress,
+}: {
+  icon?: IconName;
+  title: string;
+  text: string;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityState={{ checked: selected }}
+      accessibilityLabel={title}
+      onPress={onPress}
+      style={({ pressed }) => [styles.option, selected && styles.optionSelected, pressed && { opacity: 0.8 }]}>
+      {icon ? (
+        <View style={[styles.optionIcon, selected && { backgroundColor: C.primary }]}>
+          <Icon name={icon} size={26} color={selected ? '#fff' : C.primary} />
+        </View>
+      ) : null}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.optionTitle}>{title}</Text>
+        <Text style={styles.optionText}>{text}</Text>
+      </View>
+      <Icon name={selected ? 'checkbox-marked' : 'checkbox-blank-outline'} size={28} color={C.primary} />
+    </Pressable>
   );
 }
 
@@ -191,7 +261,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: C.border,
     borderRadius: 16,
-    padding: 16,
+    padding: 14,
     backgroundColor: '#fff',
   },
   optionSelected: { borderColor: C.primary, backgroundColor: '#EEF4FB' },
@@ -205,6 +275,15 @@ const styles = StyleSheet.create({
   },
   optionTitle: { fontSize: 18, fontWeight: '800', color: C.text },
   optionText: { fontSize: 15, color: C.textMuted, lineHeight: 21 },
+  moreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    borderRadius: 16,
+    padding: 16,
+    backgroundColor: C.surface,
+  },
+  moreTitle: { fontSize: 18, fontWeight: '800', color: C.primary },
   lightRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   lightDot: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   notice: { backgroundColor: C.orangeSoft, borderRadius: 14, padding: 16, gap: 8, marginTop: 4 },

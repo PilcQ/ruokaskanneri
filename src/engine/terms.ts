@@ -269,7 +269,23 @@ export const OTHER_ALLERGEN_TERMS: Record<
     { pattern: 'rapu' },
     { pattern: 'shrimp|prawn|crab|lobster' },
   ],
+  mollusc: [
+    { pattern: 'nilviäi' },
+    { pattern: 'simpuk|mustekal|kalmari|seepia' },
+    // Osterivinokas is a mushroom, not an oyster.
+    { pattern: 'osteri', excludeWord: '^osterivinok' },
+    { pattern: 'etana', wordStart: true },
+    { pattern: 'mollus|squid|octopus|mussel|oyster|clam|scallop|escargot|blötdjur|bläckfisk' },
+  ],
   sesame: [{ pattern: 'seesam' }, { pattern: 'sesam' }],
+  celery: [{ pattern: 'selleri' }, { pattern: 'celer' }],
+  mustard: [{ pattern: 'sinap' }, { pattern: 'mustard' }, { pattern: 'senap' }],
+  lupin: [{ pattern: 'lupiin' }, { pattern: 'lupin', wordStart: true }],
+  sulphites: [
+    { pattern: 'sulfiit|sulfit|sulphit' },
+    { pattern: 'rikkidioksid|sulfur dioxide|sulphur dioxide|svaveldioxid' },
+    { pattern: '(?<![a-z0-9])e[ -]?22[0-8](?![0-9])' },
+  ],
 };
 
 export const EXTRA_TERMS: Record<ExtraId, TermRule[]> = {
@@ -299,6 +315,11 @@ export const OFF_TAG_TO_ALLERGEN: Record<string, AllergenId[]> = {
   'en:fish': ['fish'],
   'en:crustaceans': ['crustacean'],
   'en:sesame-seeds': ['sesame'],
+  'en:molluscs': ['mollusc'],
+  'en:celery': ['celery'],
+  'en:mustard': ['mustard'],
+  'en:lupin': ['lupin'],
+  'en:sulphur-dioxide-and-sulphites': ['sulphites'],
 };
 
 export const ALLERGEN_LABELS_FI: Record<AllergenId, string> = {
@@ -311,7 +332,12 @@ export const ALLERGEN_LABELS_FI: Record<AllergenId, string> = {
   soy: 'soija',
   fish: 'kala',
   crustacean: 'äyriäiset',
+  mollusc: 'nilviäiset',
   sesame: 'seesami',
+  celery: 'selleri',
+  mustard: 'sinappi',
+  lupin: 'lupiini',
+  sulphites: 'sulfiitit',
 };
 
 export const EXTRA_LABELS_FI: Record<ExtraId, string> = {

@@ -66,7 +66,13 @@ export default function ProductScreen() {
     if (!product || !input || saved.current === product.gtin) return;
     saved.current = product.gtin;
     const top = evaluateForProfiles(input, activeProfiles)[0].result;
-    addHistory({ gtin: product.gtin, name: product.name ?? product.gtin, light: top.light, headline: top.headline });
+    addHistory({
+      gtin: product.gtin,
+      name: product.name ?? product.gtin,
+      light: top.light,
+      headline: top.headline,
+      flag: origin.flag || undefined,
+    });
     // Feel the verdict before reading it: success, warning or error buzz.
     const feedback =
       top.light === 'GREEN'
@@ -75,7 +81,7 @@ export default function ProductScreen() {
           ? Haptics.NotificationFeedbackType.Error
           : Haptics.NotificationFeedbackType.Warning;
     Haptics.notificationAsync(feedback).catch(() => {});
-  }, [product, input, activeProfiles, addHistory]);
+  }, [product, input, activeProfiles, addHistory, origin.flag]);
 
   const notes: string[] = [];
   if (product) {

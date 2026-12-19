@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { Icon } from '@/components/Icon';
 import { BigButton, styles as ui } from '@/components/ui';
 import { Welcome } from '@/components/Welcome';
-import { defaultCeliacProfile, defaultWheatProfile } from '@/engine/profiles';
 import { ALLERGEN_LABELS_FI } from '@/engine/terms';
 import { parseScannedCode } from '@/scanner/parseBarcode';
 import type { UserProfile } from '@/engine/types';
@@ -48,11 +47,8 @@ export default function Home() {
       <>
         <Stack.Screen options={{ headerShown: false }} />
         <Welcome
-          diet={me.wheatStrictness}
-          onChooseDiet={(d) => {
-            const base = d === 'CELIAC_GLUTEN_FREE' ? defaultCeliacProfile(me.id) : defaultWheatProfile(me.id);
-            updateProfile({ ...base, name: me.name });
-          }}
+          profile={me}
+          onChangeProfile={updateProfile}
           onAccept={acceptDisclaimer}
         />
       </>
@@ -131,6 +127,7 @@ export default function Home() {
             <View style={{ flex: 1 }}>
               <Text style={styles.historyName} numberOfLines={1}>
                 {h.name}
+                {h.flag ? <Text accessibilityLabel="alkuperämaa">{`  ${h.flag}`}</Text> : null}
               </Text>
               <Text style={styles.historyHeadline} numberOfLines={1}>
                 {h.headline}
