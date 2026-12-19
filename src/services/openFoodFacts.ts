@@ -3,6 +3,7 @@
  * https://world.openfoodfacts.org/api/v2/product/{barcode}.json
  */
 
+import { APP_NAME } from '@/constants/app';
 import type { LookupResult, Product } from '@/domain/product';
 
 const BASE_URL = 'https://world.openfoodfacts.org/api/v2/product';
@@ -25,7 +26,7 @@ const FIELDS = [
 ].join(',');
 
 /** OFF asks API clients to identify themselves with an app name and version. */
-const USER_AGENT = 'Ruokavahti/1.0 (React Native)';
+const USER_AGENT = `${APP_NAME.replace(/\s+/g, '')}/1.0 (React Native)`;
 
 interface OffProduct {
   code?: string;

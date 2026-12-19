@@ -1,5 +1,6 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { APP_NAME } from '@/constants/app';
 import { C } from '@/theme/colors';
 
 import { BigButton } from './ui';
@@ -26,9 +27,11 @@ export function Welcome({ onAccept }: { onAccept: () => void }) {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title} accessibilityRole="header">
-        Tervetuloa Ruokavahtiin
+        Tervetuloa
       </Text>
-      <Text style={styles.lead}>Nopea apu ruokakauppaan, kun jokainen ainesosa ratkaisee.</Text>
+      <Text style={styles.lead}>
+        {APP_NAME} on nopea apu ruokakauppaan, kun jokainen ainesosa ratkaisee.
+      </Text>
 
       {POINTS.map((p) => (
         <View key={p.title} style={styles.point}>
@@ -43,7 +46,7 @@ export function Welcome({ onAccept }: { onAccept: () => void }) {
       <View style={styles.notice}>
         <Text style={styles.noticeTitle}>Tärkeää</Text>
         <Text style={styles.noticeText}>
-          Ruokavahti on apuväline, ei lääkinnällinen laite. Se ei korvaa pakkausmerkintöjen lukemista eikä
+          {APP_NAME} on apuväline, ei lääkinnällinen laite. Se ei korvaa pakkausmerkintöjen lukemista eikä
           lääkärin tai ravitsemusterapeutin ohjeita. Vakavassa allergiassa toimi aina oman hoitosuunnitelmasi mukaan.
         </Text>
       </View>
