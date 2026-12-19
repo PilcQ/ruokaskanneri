@@ -54,6 +54,27 @@ CLI:llä sama: `npx supabase functions deploy ocr-transcribe --no-verify-jwt` ja
 
 **Kustannussuoja:** funktio ottaa jokaiselle kuvalle paikan päiväkiintiöstä ennen mallikutsua (asiakaskohtainen raja hajautetulla IP:llä, ei raakaa IP-osoitetta, sekä koko palvelun raja). Jos kiintiötä ei voi tarkistaa, kuvaa ei lueta. SQL-testit: `supabase/tests/ocr_quota_test.sql`.
 
+## iPhone-build ja TestFlight (EAS)
+
+Puhelimen oma tekstintunnistus (taso 1) toimii vain omassa buildissa, ei Expo Gossa. `eas.json` sisältää profiilit:
+
+- `production`: App Store / TestFlight. Build-numero kasvaa automaattisesti (`appVersionSource: remote`).
+- `preview`: sisäinen jakelu (Android-APK tai rekisteröidyt iPhonet).
+
+Supabasen osoite ja publishable key ovat `eas.json`issa, koska `.env.local` ei mene EAS:n palvelimelle. Molemmat ovat julkisia arvoja; salaista avainta (`sb_secret_`) ei koskaan laiteta sovellukseen.
+
+**Kertaluontoiset vaiheet (vaatii Apple Developer Programin, 99 $/v):**
+
+```bash
+npx eas-cli@latest login          # Expo-tili (expo.dev, ilmainen)
+npx eas-cli@latest init           # luo EAS-projektin ja lisää projectId:n app.jsoniin – committaa muutos
+npx eas-cli@latest build -p ios --profile production --auto-submit
+```
+
+Ensimmäisellä kerralla EAS kysyy Apple ID:n ja luo varmenteet ja App Store Connect -sovelluksen itse. Build kestää noin 15–25 min, minkä jälkeen se näkyy TestFlightissa (Applen käsittely vie yleensä 10–30 min). Asenna iPhoneen **TestFlight**-sovellus ja avaa sieltä Ruokaskanneri.
+
+Jos bundle id `fi.ruokaskanneri.app` on jo varattu Applella, vaihda `app.json`in `ios.bundleIdentifier`.
+
 ## Komennot
 
 ```bash
