@@ -1,0 +1,152 @@
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { ResultView } from '@/components/ResultView';
+import { BigButton } from '@/components/ui';
+import { isIngredientsStale, type LookupResult } from '@/domain/product';
+import { evaluateForProfiles } from '@/engine/allergenEngine';
+import { classifyOrigin, isFinnishGs1Prefix } from '@/engine/originClassifier';
+import type { EngineInput } from '@/engine/types';
+import { lookupProduct } from '@/services/productRepository';
+import { useAppState } from '@/state/AppState';
+import { C } from '@/theme/colors';
+
+export default function ProductScreen() {
+  const { code } = useLocalSearchParams<{ code: string }>();
+  const { activeProfiles, addHistory } = useAppState();
+  const [loaded, setLoaded] = useState<{ code: string; attempt: number; result: LookupResult } | null>(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    lookupProduct(code).then((result) => {
+      if (alive) setLoaded({ code, attempt, result });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [code, attempt]);
+
+  const result = loaded && loaded.code === code && loaded.attempt === attempt ? loaded.result : null;
+  const load = () => setAttempt((a) => a + 1);
+
+  const product = result?.status === 'found' ? result.product : null;
+  const hasText = !!product?.ingredientsText;
+
+  const input = useMemo<EngineInput | null>(
+    () =>
+      product && hasText
+        ? {
+            text: product.ingredientsText,
+            source: product.verificationStatus === 'community_ocr_unverified' ? 'ocr' : 'database',
+            isUncertain: product.ocrUncertain,
+            tracesTags: product.tracesTags,
+            declaredAllergenTags: product.allergensTags,
+          }
+        : null,
+    [product, hasText],
+  );
+
+  const origin = useMemo(
+    () =>
+      classifyOrigin({
+        manufacturingPlacesTags: product?.manufacturingPlacesTags,
+        originsTags: product?.originsTags,
+        countriesTags: product?.countriesTags,
+      }),
+    [product],
+  );
+
+  // Save to history once per lookup.
+  const saved = useRef<string | null>(null);
+  useEffect(() => {
+    if (!product || !input || saved.current === product.gtin) return;
+    saved.current = product.gtin;
+    const top = evaluateForProfiles(input, activeProfiles)[0].result;
+    addHistory({ gtin: product.gtin, name: product.name ?? product.gtin, light: top.light, headline: top.headline });
+  }, [product, input, activeProfiles, addHistory]);
+
+  const notes: string[] = [];
+  if (product) {
+    if (product.ingredientsLang && product.ingredientsLang !== 'fi') {
+      notes.push('Suomenkielistä ainesosaluetteloa ei löytynyt – tarkistettu muunkielinen teksti.');
+    }
+    if (product.verificationStatus === 'community_ocr_unverified') {
+      notes.push('Ainesosateksti on luettu kuvasta, eikä sitä ole vielä vahvistettu.');
+    }
+    if (isIngredientsStale(product)) {
+      notes.push('Tuotetieto on päivitetty yli vuosi sitten – resepti on voinut muuttua.');
+    }
+    if (origin.zone === 'UNKNOWN' && isFinnishGs1Prefix(product.gtin)) {
+      notes.push('Viivakoodi on rekisteröity Suomessa (ei kerro valmistusmaata).');
+    }
+  }
+
+  const goManual = () => router.push({ pathname: '/manual', params: { gtin: code } });
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Stack.Screen options={{ title: product?.name ?? 'Tulos' }} />
+
+      {!result ? (
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={C.primary} />
+          <Text style={styles.loadingText}>Haetaan tuotetietoja…</Text>
+        </View>
+      ) : null}
+
+      {product ? (
+        <View>
+          <Text style={styles.name}>{product.name ?? 'Nimetön tuote'}</Text>
+          <Text style={styles.meta}>
+            {product.brand ? `${product.brand} · ` : ''}EAN {product.gtin}
+          </Text>
+        </View>
+      ) : null}
+
+      {input ? <ResultView input={input} origin={origin} gtin={product?.gtin} notes={notes} /> : null}
+
+      {result && !input && result.status !== 'error' ? (
+        <View style={styles.missing}>
+          <Text style={styles.missingTitle}>
+            {product ? 'Ainesosaluettelo puuttuu' : 'Tuotetta ei löytynyt'}
+          </Text>
+          <Text style={styles.missingText}>
+            {product
+              ? 'Tuotteelle ei löytynyt ainesosatietoja. Lue ne pakkauksesta.'
+              : `Viivakoodia ${code} ei löytynyt tuotetietokannasta.`}
+          </Text>
+          <BigButton icon="📸" label="Ota kuva tuoteselosteesta" onPress={() => {}} disabled />
+          <Text style={styles.soon}>Kuvanluku on tulossa seuraavassa versiossa.</Text>
+          <BigButton icon="⌨️" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
+        </View>
+      ) : null}
+
+      {result?.status === 'error' ? (
+        <View style={styles.missing}>
+          <Text style={styles.missingTitle}>Tuotetietoja ei saatu haettua</Text>
+          <Text style={styles.missingText}>{result.message}. Tarkista verkkoyhteys.</Text>
+          <BigButton icon="🔄" label="Yritä uudelleen" onPress={load} />
+          <BigButton icon="⌨️" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
+        </View>
+      ) : null}
+
+      {result ? (
+        <BigButton icon="📷" label="Skannaa seuraava" variant="secondary" onPress={() => router.replace('/scan')} />
+      ) : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 16, gap: 14, paddingBottom: 48 },
+  loading: { alignItems: 'center', gap: 12, paddingVertical: 48 },
+  loadingText: { fontSize: 18, color: C.textMuted },
+  name: { fontSize: 24, fontWeight: '900', color: C.text },
+  meta: { fontSize: 15, color: C.textMuted },
+  missing: { gap: 12, backgroundColor: C.surface, borderRadius: 16, padding: 16 },
+  missingTitle: { fontSize: 22, fontWeight: '900', color: C.text },
+  missingText: { fontSize: 17, color: C.text },
+  soon: { fontSize: 14, color: C.textMuted, textAlign: 'center' },
+});

@@ -1,0 +1,24 @@
+/** High-contrast palette for reading under store lighting. White text on all light colours passes WCAG AA for large text. */
+export const C = {
+  red: '#B71C1C',
+  redSoft: '#FFCDD2',
+  orange: '#C43E00',
+  orangeSoft: '#FFE0B2',
+  green: '#1B5E20',
+  greenSoft: '#C8E6C9',
+  grey: '#455A64',
+  greySoft: '#ECEFF1',
+  text: '#111111',
+  textMuted: '#4A4A4A',
+  bg: '#FFFFFF',
+  surface: '#F4F5F7',
+  border: '#D0D4DA',
+  primary: '#0B4F9C',
+} as const;
+
+export const LIGHT_COLORS = {
+  RED: C.red,
+  ORANGE: C.orange,
+  GREEN: C.green,
+  GREY: C.grey,
+} as const;
