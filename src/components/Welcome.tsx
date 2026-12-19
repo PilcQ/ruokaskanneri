@@ -53,13 +53,14 @@ export function Welcome({
             <Text style={styles.heroTitle} accessibilityRole="header">
               {APP_NAME}
             </Text>
-            <Text style={styles.heroLead}>Skannaa tuote ja näe sekunnissa, sopiiko se sinulle.</Text>
+            <Text style={styles.heroLead}>Skannaa tuote ja näe heti, sopiiko se ruokavalioosi.</Text>
           </View>
           <View style={styles.heroPoints}>
             {[
-              { icon: 'barcode-scan' as IconName, text: 'Viivakoodi tai kuva tuoteselosteesta' },
-              { icon: 'barley' as IconName, text: 'Tunnistaa suomalaiset piilovehnät' },
-              { icon: 'wifi-off' as IconName, text: 'Toimii myös ilman verkkoa' },
+              { icon: 'barley' as IconName, text: 'Tunnistaa erityisesti suomalaiset piilovehnät' },
+              { icon: 'food-apple-outline' as IconName, text: 'Huomioi myös muut allergiat ja ruokarajoitteet' },
+              { icon: 'earth' as IconName, text: 'Auttaa ymmärtämään, mistä tuote on peräisin' },
+              { icon: 'wifi-off' as IconName, text: 'Toimii kaupassa myös ilman verkkoa' },
             ].map((p) => (
               <View key={p.text} style={styles.heroPoint}>
                 <Icon name={p.icon} size={24} color="#fff" />
