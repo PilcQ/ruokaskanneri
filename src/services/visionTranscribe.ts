@@ -72,7 +72,7 @@ export function parseVisionResponse(body: unknown): VisionTranscription {
     throw new VisionError('SERVER', 'Unexpected response');
   }
   const text = o.text.trim();
-  const words = Array.isArray(o.uncertain_words) ? o.uncertain_words.filter((w): w is string => typeof w === 'string') : [];
+  const words = Array.isArray(o.uncertain_words) ? o.uncertain_words.filter((w): w is string => typeof w === 'string' && w.trim().length > 0 && !/^\[EPÄSELVÄ\]$/i.test(w.trim())) : [];
   const found = typeof o.ingredient_list_found === 'boolean' ? o.ingredient_list_found : text.length > 0;
   return {
     text,

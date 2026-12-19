@@ -42,6 +42,11 @@ describe('parseVisionResponse', () => {
     expect(r.isUncertain).toBe(true);
   });
 
+  it('lists only real words to check, not the marker itself', () => {
+    const r = parseVisionResponse({ text: 'x', is_uncertain: true, uncertain_words: ['[EPÄSELVÄ]', 'rypsiöljy', ''] });
+    expect(r.uncertainWords).toEqual(['rypsiöljy']);
+  });
+
   it('marks a missing ingredient list uncertain', () => {
     expect(parseVisionResponse({ text: 'x y z', is_uncertain: false, ingredient_list_found: false }).isUncertain).toBe(true);
   });
