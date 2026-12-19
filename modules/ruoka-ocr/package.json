@@ -1,0 +1,7 @@
+{
+  "name": "ruoka-ocr",
+  "version": "0.1.0",
+  "private": true,
+  "description": "On-device ingredient-label text recognition (Apple Vision / Google ML Kit) for Ruokaskanneri",
+  "main": "index.ts"
+}

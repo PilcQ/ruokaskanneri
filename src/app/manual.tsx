@@ -1,12 +1,15 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { ResultView } from '@/components/ResultView';
 import { BigButton, Chip, Section, styles as ui } from '@/components/ui';
 import { EXAMPLES, type ExampleText } from '@/engine/examples';
 import { classifyOrigin, type OriginZone } from '@/engine/originClassifier';
 import type { EngineInput } from '@/engine/types';
+import { defaultReaderDeps } from '@/ocr';
+import { captureLabel } from '@/ocr/captureLabel';
+import { FAILURE_TEXT, readIngredientLabel, STAGE_TEXT, type LabelReadSuccess, type ReadStage } from '@/ocr/readLabel';
 import { readSupabaseConfig, submitProduct } from '@/services/supabaseProducts';
 import { C } from '@/theme/colors';
 
@@ -20,13 +23,19 @@ const ORIGIN_OPTIONS: { value: Zone; label: string }[] = [
 ];
 
 export default function ManualScreen() {
-  const { gtin } = useLocalSearchParams<{ gtin?: string }>();
+  const { gtin, photo } = useLocalSearchParams<{ gtin?: string; photo?: string }>();
   const [text, setText] = useState('');
   const [zone, setZone] = useState<Zone | null>(null);
   const [example, setExample] = useState<ExampleText | null>(null);
   const [name, setName] = useState('');
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const supabase = useMemo(() => readSupabaseConfig(), []);
+  // Photo read: kept until the user confirms the text (then the text counts as typed by them).
+  const [read, setRead] = useState<LabelReadSuccess | null>(null);
+  const [confirmed, setConfirmed] = useState(false);
+  const [stage, setStage] = useState<ReadStage | null>(null);
+  const [readError, setReadError] = useState<string | null>(null);
+  const fromPhoto = !!read && !confirmed;
   // Example texts are made up: never let them be saved under a real barcode.
   const isExampleText = EXAMPLES.some((ex) => ex.text.trim() === text.trim());
   const canSave = !!gtin && !!supabase && text.trim().length >= 3 && !isExampleText && saveState !== 'saving';
@@ -35,31 +44,96 @@ export default function ManualScreen() {
     if (saveState !== 'saving') setSaveState('idle');
   };
 
-  const save = async () => {
+  const takePhoto = async (source: 'camera' | 'library') => {
+    setReadError(null);
+    const shot = await captureLabel(source);
+    if (!shot.ok) {
+      if (shot.reason === 'NO_PERMISSION') setReadError('Kameran käyttöoikeus puuttuu. Salli kamera puhelimen asetuksista.');
+      if (shot.reason === 'FAILED') setReadError('Kuvan ottaminen epäonnistui. Yritä uudelleen.');
+      return;
+    }
+    setStage('reading');
+    const r = await readIngredientLabel(shot.image, defaultReaderDeps(supabase, setStage));
+    setStage(null);
+    if (!r.ok) {
+      setReadError(FAILURE_TEXT[r.reason]);
+      return;
+    }
+    setExample(null);
+    setRead(r);
+    setConfirmed(false);
+    setText(r.text);
+    setSaveState('idle');
+  };
+
+  const save = async (userConfirmed: boolean) => {
     if (!gtin || !supabase) return;
     setSaveState('saving');
     const r = await submitProduct(
-      { gtin, name: name.trim() || null, ingredientsText: text.trim(), originZone: zone, userConfirmed: true, ocrUncertain: false },
+      {
+        gtin,
+        name: name.trim() || null,
+        ingredientsText: text.trim(),
+        originZone: zone,
+        userConfirmed,
+        ocrUncertain: userConfirmed ? false : !!read?.isUncertain,
+      },
       supabase,
     );
+    if (r.ok && userConfirmed) setConfirmed(true);
     setSaveState(r.ok ? 'saved' : 'error');
   };
 
   const input = useMemo<EngineInput>(
-    () => ({
+    () =>
+      fromPhoto && read
+        ? { text, source: read.source, ocrConfidence: read.ocrConfidence, isUncertain: read.isUncertain }
+        : {
       text,
       // Examples may simulate a photo read so the uncertainty rules can be tried.
       source: example && example.text === text ? example.source : 'manual',
       ocrConfidence: example && example.text === text ? example.ocrConfidence : undefined,
       isUncertain: example && example.text === text ? example.isUncertain : undefined,
-    }),
-    [text, example],
+    },
+    [text, example, fromPhoto, read],
   );
   const origin = useMemo(() => classifyOrigin({ manualZone: zone ?? undefined }), [zone]);
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <Section title="Kuva tuoteselosteesta">
+          {stage ? (
+            <View style={styles.reading} accessibilityLiveRegion="polite">
+              <ActivityIndicator size="large" color={C.primary} />
+              <Text style={styles.readingText}>{STAGE_TEXT[stage]}</Text>
+            </View>
+          ) : (
+            <>
+              <BigButton
+                icon="📸"
+                label="Ota kuva tuoteselosteesta"
+                variant={photo || !text ? 'primary' : 'secondary'}
+                onPress={() => takePhoto('camera')}
+                accessibilityHint="Kuvaa ainesosaluettelo läheltä ja hyvässä valossa"
+              />
+              <BigButton icon="🖼️" label="Valitse kuva" variant="secondary" onPress={() => takePhoto('library')} />
+            </>
+          )}
+          {readError ? <Text style={styles.err}>{readError}</Text> : null}
+          {fromPhoto && read?.isUncertain ? (
+            <View style={styles.warnBox}>
+              <Text style={styles.warnText}>⚠️ Tekstin luku ei ole täysin varma – tarkista korostetut kohdat.</Text>
+              {read.uncertainWords.length > 0 ? (
+                <Text style={styles.warnWords}>Tarkista erityisesti: {read.uncertainWords.join(', ')}</Text>
+              ) : null}
+            </View>
+          ) : null}
+          {fromPhoto ? (
+            <Text style={ui.muted}>Vertaa tekstiä pakkaukseen ja korjaa virheet ennen kuin luotat tulokseen.</Text>
+          ) : null}
+        </Section>
+
         {gtin ? (
           <Section title={`Tuote (viivakoodi ${gtin})`}>
             <TextInput
@@ -100,6 +174,10 @@ export default function ManualScreen() {
           </View>
         </Section>
 
+        {fromPhoto && !(gtin && supabase) ? (
+          <BigButton icon="✅" label="Tarkistin tekstin" onPress={() => setConfirmed(true)} disabled={text.trim().length < 3} />
+        ) : null}
+
         <Section title="Esimerkit (testaa tarkistusta)">
           <View style={ui.chipRow}>
             {EXAMPLES.map((ex) => (
@@ -131,9 +209,19 @@ export default function ManualScreen() {
             <BigButton
               icon="💾"
               label={saveState === 'saving' ? 'Tallennetaan…' : 'Tarkistin tekstin – tallenna'}
-              onPress={save}
+              onPress={() => save(true)}
               disabled={!canSave}
             />
+            {fromPhoto ? (
+              <BigButton
+                icon="📝"
+                label="Tallenna tarkistamatta"
+                variant="secondary"
+                onPress={() => save(false)}
+                disabled={!canSave}
+                accessibilityHint="Tallentuu kuvasta luettuna, vahvistamattomana tietona"
+              />
+            ) : null}
             {isExampleText ? <Text style={ui.muted}>Esimerkkitekstiä ei voi tallentaa tuotteelle.</Text> : null}
             {saveState === 'saved' ? <Text style={styles.ok}>✅ Tallennettu.</Text> : null}
             {saveState === 'error' ? <Text style={styles.err}>Tallennus epäonnistui. Yritä uudelleen.</Text> : null}
@@ -147,6 +235,11 @@ export default function ManualScreen() {
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 20, paddingBottom: 60 },
   ok: { fontSize: 16, fontWeight: '700', color: C.green },
+  reading: { alignItems: 'center', gap: 12, paddingVertical: 24 },
+  readingText: { fontSize: 18, color: C.text, fontWeight: '700' },
+  warnBox: { backgroundColor: C.orangeSoft, borderColor: C.orange, borderWidth: 2, borderRadius: 14, padding: 12, gap: 6 },
+  warnText: { fontSize: 17, fontWeight: '800', color: C.text },
+  warnWords: { fontSize: 16, color: C.text },
   err: { fontSize: 16, fontWeight: '700', color: C.red },
   input: {
     minHeight: 140,

@@ -11,7 +11,7 @@ Ainesosien turvallisuuspäätökset tekee aina deterministinen, yksikkötestattu
 | 1 | Expo + TS -projekti, sääntömoottori, alkuperämaaluokittelija, yksikkötestit | ✅ |
 | 2 | Kameraskanneri (EAN/UPC/QR/DataMatrix + GS1 Digital Link), Open Food Facts, tulosnäkymä, asetukset, käsinsyöttö | ✅ |
 | 3 | Supabase-tietokanta (products + RLS + submit_product) ja hakuketju Supabase → Open Food Facts → ei löytynyt | ✅ |
-| 4 | Kaksiportainen kuvanluku (paikallinen OCR → Vision-varajärjestelmä) | ⏳ |
+| 4 | Kaksiportainen kuvanluku (paikallinen OCR → Vision-varajärjestelmä) | ✅ |
 
 ## Käynnistys (Expo Go, iPhone)
 
@@ -31,6 +31,28 @@ Skannaa terminaalin QR-koodi iPhonen kameralla → avautuu Expo Go:ssa. Kamera, 
 Ilman näitä arvoja sovellus käyttää pelkkää Open Food Factsia.
 
 **Tietoturva:** sovellus ei vaadi kirjautumista. Asiakkaat voivat lukea `products`-taulua, mutta kirjoittaa vain `submit_product()`-funktion kautta. Funktio tarkistaa syötteen, kirjaa jokaisen lähetyksen `product_submissions`-tauluun (ei luettavissa sovelluksesta) eikä koskaan anna vahvistamattoman kuvanluvun korvata käyttäjän vahvistamaa tekstiä. SQL-testit: `supabase/tests/products_test.sql`.
+
+## Kuvanluku (vaihe 4)
+
+Kun tuotetta tai ainesosia ei löydy: **Ota kuva tuoteselosteesta** → luku → tekstin korjaus → valmistusmaa → tallennus.
+
+1. **Taso 1, puhelimen oma tunnistus** (`modules/ruoka-ocr`): Apple Vision (iOS) ja Google ML Kit (Android). Kielenkorjaus on pois päältä, jotta tunnistin ei "korjaa" suomenkielistä sanaa toiseksi sanaksi. Jokaisella rivillä on tunnistimen oma varmuusluku. Moduuli on mukana vain development- tai kauppabuildissa (`npx expo run:ios` / EAS Build). Expo Go ja selainversio hyppäävät suoraan tasolle 2.
+2. **Laatutarkistus** (`src/ocr/quality.ts`): varmuus, sanamäärä, roskamerkit ja tuoteselosteen rakenne. Jos jokin ei täyty, kuva lähetetään tasolle 2.
+3. **Taso 2, pilviluku** (`supabase/functions/ocr-transcribe`): pelkkä sanatarkka litterointi tiukalla ohjeella ja kiinteällä JSON-rakenteella. Lukukelvoton kohta merkitään `[EPÄSELVÄ]` ja `is_uncertain: true`; funktio ja sovellus asettavat lipun myös itse, jos merkintä löytyy tekstistä.
+4. Kuvasta luettu teksti ei koskaan saa vihreää, jos luku on epävarma. Tallennus: **Tarkistin tekstin – tallenna** → `community_verified`, **Tallenna tarkistamatta** → `community_ocr_unverified`.
+
+### Pilviluvun käyttöönotto (Supabase Dashboard)
+
+1. **SQL Editor:** aja `supabase/migrations/20261219120000_ocr_quota.sql` (päiväkohtainen käyttöraja).
+2. **Edge Functions → Secrets:** lisää `ANTHROPIC_API_KEY` (console.anthropic.com → API Keys). Valinnaiset: `OCR_DAILY_LIMIT_PER_CLIENT` (oletus 30), `OCR_DAILY_LIMIT_TOTAL` (oletus 500), `OCR_MODEL` (oletus `claude-opus-5-5`).
+3. **Edge Functions → Deploy a new function → Via Editor:** nimi `ocr-transcribe`, liitä `supabase/functions/ocr-transcribe/index.ts`, julkaise.
+4. Funktion asetuksista **"Verify JWT with legacy secret" / "Enforce JWT verification" pois päältä**. Funktio tarkistaa itse, että pyynnössä on projektin publishable key.
+
+CLI:llä sama: `npx supabase functions deploy ocr-transcribe --no-verify-jwt` ja `npx supabase secrets set ANTHROPIC_API_KEY=...`.
+
+**Huom. lämpötila:** alkuperäinen määrittely pyysi `temperature: 0`. Nykyinen malli ei hyväksy lämpötilaparametria lainkaan, joten tarkkuus tulee tiukasta ohjeesta, kiinteästä vastausrakenteesta ja siitä, että sääntömoottori käsittelee jokaisen pilviluvun kuvasta luettuna tekstinä.
+
+**Kustannussuoja:** funktio ottaa jokaiselle kuvalle paikan päiväkiintiöstä ennen mallikutsua (asiakaskohtainen raja hajautetulla IP:llä, ei raakaa IP-osoitetta, sekä koko palvelun raja). Jos kiintiötä ei voi tarkistaa, kuvaa ei lueta. SQL-testit: `supabase/tests/ocr_quota_test.sql`.
 
 ## Komennot
 
@@ -52,11 +74,13 @@ src/
     terms.ts           Sanastot ja säännöt (helppo laajentaa)
     normalize.ts       Normalisointi + merkkikartta korostuksia varten
   scanner/parseBarcode.ts  EAN/UPC + GS1 Digital Link + GS1-elementtijonot, tarkistusnumero
-  services/            Supabase- ja Open Food Facts -asiakkaat sekä hakuketju
-supabase/              SQL-migraatiot ja tietokantatestit
+  services/            Supabase-, Open Food Facts- ja pilviluku-asiakkaat sekä hakuketju
+  ocr/                 Kaksiportainen kuvanluku: kuvaus, laatutarkistus, tasojen valinta
   domain/product.ts    Tuotemalli (verification_status, ingredients_updated_at, ocr_uncertain)
   state/AppState.tsx   Profiilit (taulukko → perheprofiilit), tier, historia, AsyncStorage
   components/          Liikennevalokortti, korostettu ainesosateksti (A−/A+), alkuperäkortti
+modules/ruoka-ocr/     Paikallinen Expo-moduuli: Apple Vision (Swift) ja ML Kit (Kotlin)
+supabase/              SQL-migraatiot, tietokantatestit ja ocr-transcribe Edge Function
 ```
 
 ## Tärkeimmät säännöt lyhyesti

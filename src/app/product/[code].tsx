@@ -88,6 +88,7 @@ export default function ProductScreen() {
   }
 
   const goManual = () => router.push({ pathname: '/manual', params: { gtin: code } });
+  const goPhoto = () => router.push({ pathname: '/manual', params: { gtin: code, photo: '1' } });
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -121,8 +122,7 @@ export default function ProductScreen() {
               ? 'Tuotteelle ei löytynyt ainesosatietoja. Lue ne pakkauksesta.'
               : `Viivakoodia ${code} ei löytynyt tuotetietokannasta.`}
           </Text>
-          <BigButton icon="📸" label="Ota kuva tuoteselosteesta" onPress={() => {}} disabled />
-          <Text style={styles.soon}>Kuvanluku on tulossa seuraavassa versiossa.</Text>
+          <BigButton icon="📸" label="Ota kuva tuoteselosteesta" onPress={goPhoto} />
           <BigButton icon="⌨️" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
         </View>
       ) : null}
@@ -132,8 +132,13 @@ export default function ProductScreen() {
           <Text style={styles.missingTitle}>Tuotetietoja ei saatu haettua</Text>
           <Text style={styles.missingText}>{result.message}. Tarkista verkkoyhteys.</Text>
           <BigButton icon="🔄" label="Yritä uudelleen" onPress={load} />
+          <BigButton icon="📸" label="Ota kuva tuoteselosteesta" variant="secondary" onPress={goPhoto} />
           <BigButton icon="⌨️" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
         </View>
+      ) : null}
+
+      {input && product ? (
+        <BigButton icon="📸" label="Päivitä ainesosat kuvasta" variant="secondary" onPress={goPhoto} />
       ) : null}
 
       {result ? (
@@ -152,5 +157,4 @@ const styles = StyleSheet.create({
   missing: { gap: 12, backgroundColor: C.surface, borderRadius: 16, padding: 16 },
   missingTitle: { fontSize: 22, fontWeight: '900', color: C.text },
   missingText: { fontSize: 17, color: C.text },
-  soon: { fontSize: 14, color: C.textMuted, textAlign: 'center' },
 });

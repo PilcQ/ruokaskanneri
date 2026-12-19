@@ -38,8 +38,16 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Kameralla luetaan tuotteen viivakoodi ja myöhemmin tuoteselosteen teksti.",
+          "cameraPermission": "Kameralla luetaan tuotteen viivakoodi ja tuoteselosteen teksti.",
           "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Kameralla kuvataan tuoteselosteen ainesosaluettelo.",
+          "photosPermission": "Valitse kuva tuoteselosteen ainesosaluettelosta.",
+          "microphonePermission": false
         }
       ]
     ],
