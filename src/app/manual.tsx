@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -24,11 +24,17 @@ const ORIGIN_OPTIONS: { value: Zone; label: string }[] = [
 ];
 
 export default function ManualScreen() {
-  const { gtin, photo } = useLocalSearchParams<{ gtin?: string; photo?: string }>();
-  const [text, setText] = useState('');
+  const { gtin, photo, text: initialText, name: initialName } = useLocalSearchParams<{
+    gtin?: string;
+    photo?: string;
+    text?: string;
+    name?: string;
+  }>();
+  // When correcting a product, start from its current ingredient text.
+  const [text, setText] = useState(initialText ?? '');
   const [zone, setZone] = useState<Zone | null>(null);
   const [example, setExample] = useState<ExampleText | null>(null);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(initialName ?? '');
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const supabase = useMemo(() => readSupabaseConfig(), []);
   // Photo read: kept until the user confirms the text (then the text counts as typed by them).
@@ -103,6 +109,7 @@ export default function ManualScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        {initialText ? <Stack.Screen options={{ title: 'Korjaa ainesosat' }} /> : null}
         <Section title="Kuva tuoteselosteesta">
           {stage ? (
             <View style={styles.reading} accessibilityLiveRegion="polite">
@@ -182,21 +189,24 @@ export default function ManualScreen() {
           <BigButton icon="check-circle-outline" label="Tarkistin tekstin" onPress={() => setConfirmed(true)} disabled={text.trim().length < 3} />
         ) : null}
 
-        <Section title="Esimerkit (testaa tarkistusta)">
-          <View style={ui.chipRow}>
-            {EXAMPLES.map((ex) => (
-              <Chip
-                key={ex.title}
-                label={ex.title}
-                selected={example?.title === ex.title && text === ex.text}
-                onPress={() => {
-                  setExample(ex);
-                  onEdit(setText)(ex.text);
-                }}
-              />
-            ))}
-          </View>
-        </Section>
+        {/* Test examples only when not tied to a real product. */}
+        {!gtin ? (
+          <Section title="Esimerkit (testaa tarkistusta)">
+            <View style={ui.chipRow}>
+              {EXAMPLES.map((ex) => (
+                <Chip
+                  key={ex.title}
+                  label={ex.title}
+                  selected={example?.title === ex.title && text === ex.text}
+                  onPress={() => {
+                    setExample(ex);
+                    onEdit(setText)(ex.text);
+                  }}
+                />
+              ))}
+            </View>
+          </Section>
+        ) : null}
 
         {text.trim().length > 0 ? (
           <Section title="Tulos">

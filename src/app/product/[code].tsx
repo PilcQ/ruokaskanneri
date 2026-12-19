@@ -114,6 +114,11 @@ export default function ProductScreen() {
   }
 
   const goManual = () => router.push({ pathname: '/manual', params: { gtin: code } });
+  const goEdit = () =>
+    router.push({
+      pathname: '/manual',
+      params: { gtin: code, text: product?.ingredientsText ?? '', name: product?.name ?? '' },
+    });
   const goPhoto = () => router.push({ pathname: '/manual', params: { gtin: code, photo: '1' } });
 
   return (
@@ -137,7 +142,9 @@ export default function ProductScreen() {
           </View>
         ) : null}
 
-        {input ? <ResultView input={input} origin={origin} gtin={product?.gtin} notes={notes} /> : null}
+        {input ? (
+          <ResultView input={input} origin={origin} gtin={product?.gtin} notes={notes} onEditIngredients={goEdit} />
+        ) : null}
 
         {result && !input && result.status !== 'error' ? (
           <View style={styles.missing}>
@@ -172,9 +179,6 @@ export default function ProductScreen() {
           </View>
         ) : null}
 
-        {input && product ? (
-          <BigButton icon="camera-outline" label="Päivitä ainesosat kuvasta" variant="secondary" onPress={goPhoto} />
-        ) : null}
       </ScrollView>
       {result ? (
         // Kept in reach of the thumb: in a store the next scan is the most common action.

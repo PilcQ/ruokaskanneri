@@ -28,11 +28,13 @@ export function ResultView({
   origin,
   gtin,
   notes = [],
+  onEditIngredients,
 }: {
   input: EngineInput;
   origin: OriginResult;
   gtin?: string | null;
   notes?: string[];
+  onEditIngredients?: () => void;
 }) {
   const { activeProfiles } = useAppState();
   const results = useMemo(() => evaluateForProfiles(input, activeProfiles), [input, activeProfiles]);
@@ -87,6 +89,7 @@ export function ResultView({
         <IngredientText
           text={input.text}
           highlights={primary.result.highlights}
+          onEdit={onEditIngredients}
         />
       ) : null}
 

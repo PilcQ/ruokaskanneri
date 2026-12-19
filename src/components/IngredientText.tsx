@@ -1,7 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Highlight, HighlightType } from '@/engine/types';
 import { C } from '@/theme/colors';
+
+import { Icon } from './Icon';
 
 const HL_STYLE: Record<HighlightType, { bg: string; fg: string; prefix?: string; label: string }> = {
   forbidden: { bg: C.red, fg: '#fff', label: 'Kielletty' },
@@ -29,10 +31,13 @@ export function IngredientText({
   text,
   highlights,
   note,
+  onEdit,
 }: {
   text: string;
   highlights: Highlight[];
   note?: string;
+  /** Shows an edit button in the header: correct the text by photo or by hand. */
+  onEdit?: () => void;
 }) {
   // Follows the phone's own text size setting (Dynamic Type / font scale).
   const fontSize = 19;
@@ -41,9 +46,23 @@ export function IngredientText({
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.title} accessibilityRole="header">
-        Ainesosat
-      </Text>
+      <View style={styles.header}>
+        <Text style={styles.title} accessibilityRole="header">
+          Ainesosat
+        </Text>
+        {onEdit ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Korjaa ainesosat"
+            accessibilityHint="Päivitä teksti kuvasta tai kirjoita käsin"
+            hitSlop={8}
+            onPress={onEdit}
+            style={({ pressed }) => [styles.editBtn, pressed && { opacity: 0.6 }]}>
+            <Icon name="pencil-outline" size={20} color={C.primary} />
+            <Text style={styles.editLabel}>Korjaa</Text>
+          </Pressable>
+        ) : null}
+      </View>
       {note ? <Text style={styles.note}>{note}</Text> : null}
       <Text style={[styles.body, { fontSize, lineHeight: Math.round(fontSize * 1.5) }]} selectable>
         {parts.map((p, i) => {
@@ -76,6 +95,9 @@ export function IngredientText({
 
 const styles = StyleSheet.create({
   wrap: { backgroundColor: C.surface, borderRadius: 16, padding: 16, gap: 10 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 44, paddingHorizontal: 4 },
+  editLabel: { fontSize: 16, fontWeight: '800', color: C.primary },
   title: { fontSize: 20, fontWeight: '800', color: C.text },
   note: { fontSize: 15, color: C.textMuted, fontStyle: 'italic' },
   body: { color: C.text },
