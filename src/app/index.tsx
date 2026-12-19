@@ -107,12 +107,6 @@ export default function Home() {
         </View>
         {codeError ? <Text style={styles.codeError}>{codeError}</Text> : null}
       </View>
-      <BigButton
-        icon="keyboard-outline"
-        label="Syötä ainesosat käsin"
-        variant="secondary"
-        onPress={() => router.push('/manual')}
-      />
 
       <View style={styles.history}>
         <Text style={ui.sectionTitle}>Viimeksi tarkistetut</Text>

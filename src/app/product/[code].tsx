@@ -139,11 +139,11 @@ export default function ProductScreen() {
           </Text>
           <Text style={styles.missingText}>
             {product
-              ? 'Tuotteelle ei löytynyt ainesosatietoja. Lue ne pakkauksesta.'
-              : `Viivakoodia ${code} ei löytynyt tuotetietokannasta.`}
+              ? 'Tuotteelle ei löytynyt ainesosatietoja. Kuvaa pakkauksen ainesosaluettelo, niin tarkistamme sen.'
+              : `Viivakoodia ${code} ei löytynyt tuotetietokannasta. Kuvaa pakkauksen ainesosaluettelo, niin tarkistamme sen.`}
           </Text>
           <BigButton icon="camera-outline" label="Ota kuva tuoteselosteesta" onPress={goPhoto} />
-          <BigButton icon="keyboard-outline" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
+          <BigButton icon="keyboard-outline" label="Kirjoita ainesosat käsin" variant="secondary" onPress={goManual} />
         </View>
       ) : null}
 
@@ -153,7 +153,7 @@ export default function ProductScreen() {
           <Text style={styles.missingText}>{result.message}. Tarkista verkkoyhteys.</Text>
           <BigButton icon="refresh" label="Yritä uudelleen" onPress={load} />
           <BigButton icon="camera-outline" label="Ota kuva tuoteselosteesta" variant="secondary" onPress={goPhoto} />
-          <BigButton icon="keyboard-outline" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
+          <BigButton icon="keyboard-outline" label="Kirjoita ainesosat käsin" variant="secondary" onPress={goManual} />
         </View>
       ) : null}
 

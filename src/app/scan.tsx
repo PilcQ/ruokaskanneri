@@ -78,7 +78,12 @@ export default function ScanScreen() {
         <View style={styles.bottom}>
           <Text style={styles.hint}>Osoita viivakoodia tai QR-koodia</Text>
           {message ? <Text style={styles.message}>{message}</Text> : null}
-          <BigButton label="Syötä ainesosat käsin" variant="secondary" onPress={() => router.replace('/manual')} />
+          <BigButton
+            icon="camera-outline"
+            label="Ei viivakoodia? Kuvaa tuoteseloste"
+            variant="secondary"
+            onPress={() => router.replace({ pathname: '/manual', params: { photo: '1' } })}
+          />
         </View>
       </SafeAreaView>
     </View>
