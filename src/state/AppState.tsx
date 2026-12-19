@@ -29,6 +29,8 @@ export interface PersistedState {
   tier: Tier;
   textScale: number;
   history: HistoryItem[];
+  /** When the user acknowledged the first-run safety notice. Missing = show it. */
+  disclaimerAcceptedAt?: string;
 }
 
 export function initialState(): PersistedState {
@@ -47,6 +49,7 @@ interface Ctx {
   setTextScale: (s: number) => void;
   addHistory: (item: Omit<HistoryItem, 'id' | 'at'>) => void;
   clearHistory: () => void;
+  acceptDisclaimer: () => void;
 }
 
 const AppStateContext = createContext<Ctx | null>(null);
@@ -107,6 +110,11 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
 
   const clearHistory = useCallback(() => setState((s) => ({ ...s, history: [] })), []);
 
+  const acceptDisclaimer = useCallback(
+    () => setState((s) => ({ ...s, disclaimerAcceptedAt: new Date().toISOString() })),
+    [],
+  );
+
   const activeProfiles = useMemo(() => {
     const list = state.profiles.filter((p) => state.activeProfileIds.includes(p.id));
     return list.length ? list : state.profiles.slice(0, 1);
@@ -124,8 +132,21 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       setTextScale,
       addHistory,
       clearHistory,
+      acceptDisclaimer,
     }),
-    [ready, state, activeProfiles, updateProfile, addProfile, removeProfile, setActiveProfileIds, setTextScale, addHistory, clearHistory],
+    [
+      ready,
+      state,
+      activeProfiles,
+      updateProfile,
+      addProfile,
+      removeProfile,
+      setActiveProfileIds,
+      setTextScale,
+      addHistory,
+      clearHistory,
+      acceptDisclaimer,
+    ],
   );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;

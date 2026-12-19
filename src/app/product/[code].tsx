@@ -1,26 +1,27 @@
+import * as Haptics from 'expo-haptics';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ResultView } from '@/components/ResultView';
 import { BigButton } from '@/components/ui';
-import { isIngredientsStale, type LookupResult } from '@/domain/product';
+import { isIngredientsStale } from '@/domain/product';
 import { evaluateForProfiles } from '@/engine/allergenEngine';
 import { classifyOrigin, isFinnishGs1Prefix } from '@/engine/originClassifier';
 import type { EngineInput } from '@/engine/types';
-import { lookupProduct } from '@/services/productRepository';
+import { lookupProductWithCache, type CachedLookupResult } from '@/services/productCache';
 import { useAppState } from '@/state/AppState';
 import { C } from '@/theme/colors';
 
 export default function ProductScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   const { activeProfiles, addHistory } = useAppState();
-  const [loaded, setLoaded] = useState<{ code: string; attempt: number; result: LookupResult } | null>(null);
+  const [loaded, setLoaded] = useState<{ code: string; attempt: number; result: CachedLookupResult } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
-    lookupProduct(code).then((result) => {
+    lookupProductWithCache(code).then((result) => {
       if (alive) setLoaded({ code, attempt, result });
     });
     return () => {
@@ -66,10 +67,23 @@ export default function ProductScreen() {
     saved.current = product.gtin;
     const top = evaluateForProfiles(input, activeProfiles)[0].result;
     addHistory({ gtin: product.gtin, name: product.name ?? product.gtin, light: top.light, headline: top.headline });
+    // Feel the verdict before reading it: success, warning or error buzz.
+    const feedback =
+      top.light === 'GREEN'
+        ? Haptics.NotificationFeedbackType.Success
+        : top.light === 'RED'
+          ? Haptics.NotificationFeedbackType.Error
+          : Haptics.NotificationFeedbackType.Warning;
+    Haptics.notificationAsync(feedback).catch(() => {});
   }, [product, input, activeProfiles, addHistory]);
 
   const notes: string[] = [];
   if (product) {
+    if (result?.cachedAt) {
+      notes.push(
+        `Ei verkkoyhteyttä – näytetään ${new Date(result.cachedAt).toLocaleDateString('fi-FI')} tallennettu tieto.`,
+      );
+    }
     if (product.ingredientsLang && product.ingredientsLang !== 'fi') {
       notes.push('Suomenkielistä ainesosaluetteloa ei löytynyt – tarkistettu muunkielinen teksti.');
     }

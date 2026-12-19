@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { BigButton, styles as ui } from '@/components/ui';
+import { Welcome } from '@/components/Welcome';
 import { ALLERGEN_LABELS_FI } from '@/engine/terms';
 import { parseScannedCode } from '@/scanner/parseBarcode';
 import type { UserProfile } from '@/engine/types';
 import { useAppState } from '@/state/AppState';
 import { C, LIGHT_COLORS } from '@/theme/colors';
+import { formatRelativeFi } from '@/utils/time';
 
 function profileSummary(p: UserProfile): string {
   const allergens = p.allergens.map((a) => ALLERGEN_LABELS_FI[a]).join(', ') || 'ei pääallergioita';
@@ -16,7 +18,7 @@ function profileSummary(p: UserProfile): string {
 }
 
 export default function Home() {
-  const { activeProfiles, state } = useAppState();
+  const { activeProfiles, state, ready, acceptDisclaimer } = useAppState();
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
 
@@ -35,6 +37,10 @@ export default function Home() {
       );
     }
   };
+
+  // Wait for saved state so the welcome screen doesn't flash for returning users.
+  if (!ready) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
+  if (!state.disclaimerAcceptedAt) return <Welcome onAccept={acceptDisclaimer} />;
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -102,6 +108,7 @@ export default function Home() {
                 {h.headline}
               </Text>
             </View>
+            <Text style={styles.historyTime}>{formatRelativeFi(h.at)}</Text>
           </Pressable>
         ))}
       </View>
@@ -145,4 +152,5 @@ const styles = StyleSheet.create({
   dot: { width: 18, height: 18, borderRadius: 9 },
   historyName: { fontSize: 17, fontWeight: '700', color: C.text },
   historyHeadline: { fontSize: 14, color: C.textMuted },
+  historyTime: { fontSize: 13, color: C.textMuted },
 });

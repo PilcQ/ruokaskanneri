@@ -1,4 +1,5 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
+import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -21,6 +22,7 @@ export default function ScanScreen() {
     const parsed = parseScannedCode(type, data);
     if (parsed.kind === 'gtin') {
       handled.current = true;
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
       router.replace({ pathname: '/product/[code]', params: { code: parsed.gtin } });
       return;
     }
