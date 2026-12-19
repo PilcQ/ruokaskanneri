@@ -53,7 +53,7 @@ export default function Home() {
         ))}
       </View>
 
-      <BigButton icon="📷" label="Skannaa viivakoodi" onPress={() => router.push('/scan')} />
+      <BigButton icon="barcode-scan" label="Skannaa viivakoodi" onPress={() => router.push('/scan')} />
       <View style={styles.codeBox}>
         <Text style={ui.sectionTitle}>Tai kirjoita viivakoodin numerot</Text>
         <View style={styles.codeRow}>
@@ -83,12 +83,12 @@ export default function Home() {
         {codeError ? <Text style={styles.codeError}>{codeError}</Text> : null}
       </View>
       <BigButton
-        icon="⌨️"
+        icon="keyboard-outline"
         label="Syötä ainesosat käsin"
         variant="secondary"
         onPress={() => router.push('/manual')}
       />
-      <BigButton icon="⚙️" label="Asetukset" variant="secondary" onPress={() => router.push('/settings')} />
+      <BigButton icon="cog-outline" label="Asetukset" variant="secondary" onPress={() => router.push('/settings')} />
 
       <View style={styles.history}>
         <Text style={ui.sectionTitle}>Viimeksi tarkistetut</Text>

@@ -3,6 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { OriginResult } from '@/engine/originClassifier';
 import { C } from '@/theme/colors';
 
+import { Icon } from './Icon';
+
 const BG = { GREEN: C.green, ORANGE: C.orange, RED: C.red, GREY: C.greySoft } as const;
 
 export function OriginCard({ origin }: { origin: OriginResult }) {
@@ -11,7 +13,11 @@ export function OriginCard({ origin }: { origin: OriginResult }) {
   const isFinland = origin.zone === 'FINLAND';
   return (
     <View style={[styles.card, { backgroundColor: BG[origin.light] }]} accessibilityLabel={origin.title}>
-      <Text style={[styles.flag, isFinland && styles.flagBig]}>{origin.flag || (grey ? '🏳️' : '🌍')}</Text>
+      {origin.flag ? (
+        <Text style={[styles.flag, isFinland && styles.flagBig]}>{origin.flag}</Text>
+      ) : (
+        <Icon name={grey ? 'map-marker-question-outline' : 'earth'} size={44} color={fg} />
+      )}
       <View style={styles.texts}>
         <Text style={[styles.kicker, { color: fg }]}>ALKUPERÄMAA</Text>
         <Text style={[styles.title, { color: fg }]}>{origin.title}</Text>

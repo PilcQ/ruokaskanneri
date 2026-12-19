@@ -136,8 +136,8 @@ export default function ProductScreen() {
               ? 'Tuotteelle ei löytynyt ainesosatietoja. Lue ne pakkauksesta.'
               : `Viivakoodia ${code} ei löytynyt tuotetietokannasta.`}
           </Text>
-          <BigButton icon="📸" label="Ota kuva tuoteselosteesta" onPress={goPhoto} />
-          <BigButton icon="⌨️" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
+          <BigButton icon="camera-outline" label="Ota kuva tuoteselosteesta" onPress={goPhoto} />
+          <BigButton icon="keyboard-outline" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
         </View>
       ) : null}
 
@@ -145,18 +145,18 @@ export default function ProductScreen() {
         <View style={styles.missing}>
           <Text style={styles.missingTitle}>Tuotetietoja ei saatu haettua</Text>
           <Text style={styles.missingText}>{result.message}. Tarkista verkkoyhteys.</Text>
-          <BigButton icon="🔄" label="Yritä uudelleen" onPress={load} />
-          <BigButton icon="📸" label="Ota kuva tuoteselosteesta" variant="secondary" onPress={goPhoto} />
-          <BigButton icon="⌨️" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
+          <BigButton icon="refresh" label="Yritä uudelleen" onPress={load} />
+          <BigButton icon="camera-outline" label="Ota kuva tuoteselosteesta" variant="secondary" onPress={goPhoto} />
+          <BigButton icon="keyboard-outline" label="Syötä ainesosat käsin" variant="secondary" onPress={goManual} />
         </View>
       ) : null}
 
       {input && product ? (
-        <BigButton icon="📸" label="Päivitä ainesosat kuvasta" variant="secondary" onPress={goPhoto} />
+        <BigButton icon="camera-outline" label="Päivitä ainesosat kuvasta" variant="secondary" onPress={goPhoto} />
       ) : null}
 
       {result ? (
-        <BigButton icon="📷" label="Skannaa seuraava" variant="secondary" onPress={() => router.replace('/scan')} />
+        <BigButton icon="barcode-scan" label="Skannaa seuraava" variant="secondary" onPress={() => router.replace('/scan')} />
       ) : null}
     </ScrollView>
   );

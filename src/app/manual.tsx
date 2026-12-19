@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { Icon } from '@/components/Icon';
 import { ResultView } from '@/components/ResultView';
 import { BigButton, Chip, Section, styles as ui } from '@/components/ui';
 import { EXAMPLES, type ExampleText } from '@/engine/examples';
@@ -111,19 +112,22 @@ export default function ManualScreen() {
           ) : (
             <>
               <BigButton
-                icon="📸"
+                icon="camera-outline"
                 label="Ota kuva tuoteselosteesta"
                 variant={photo || !text ? 'primary' : 'secondary'}
                 onPress={() => takePhoto('camera')}
                 accessibilityHint="Kuvaa ainesosaluettelo läheltä ja hyvässä valossa"
               />
-              <BigButton icon="🖼️" label="Valitse kuva" variant="secondary" onPress={() => takePhoto('library')} />
+              <BigButton icon="image-outline" label="Valitse kuva" variant="secondary" onPress={() => takePhoto('library')} />
             </>
           )}
           {readError ? <Text style={styles.err}>{readError}</Text> : null}
           {fromPhoto && read?.isUncertain ? (
             <View style={styles.warnBox}>
-              <Text style={styles.warnText}>⚠️ Tekstin luku ei ole täysin varma – tarkista korostetut kohdat.</Text>
+              <View style={styles.iconRow}>
+                <Icon name="alert" size={22} color={C.orange} />
+                <Text style={[styles.warnText, { flex: 1 }]}>Tekstin luku ei ole täysin varma – tarkista korostetut kohdat.</Text>
+              </View>
               {read.uncertainWords.length > 0 ? (
                 <Text style={styles.warnWords}>Tarkista erityisesti: {read.uncertainWords.join(', ')}</Text>
               ) : null}
@@ -175,7 +179,7 @@ export default function ManualScreen() {
         </Section>
 
         {fromPhoto && !(gtin && supabase) ? (
-          <BigButton icon="✅" label="Tarkistin tekstin" onPress={() => setConfirmed(true)} disabled={text.trim().length < 3} />
+          <BigButton icon="check-circle-outline" label="Tarkistin tekstin" onPress={() => setConfirmed(true)} disabled={text.trim().length < 3} />
         ) : null}
 
         <Section title="Esimerkit (testaa tarkistusta)">
@@ -207,14 +211,14 @@ export default function ManualScreen() {
               käyttäjän tarkistamana.
             </Text>
             <BigButton
-              icon="💾"
+              icon="content-save-outline"
               label={saveState === 'saving' ? 'Tallennetaan…' : 'Tarkistin tekstin – tallenna'}
               onPress={() => save(true)}
               disabled={!canSave}
             />
             {fromPhoto ? (
               <BigButton
-                icon="📝"
+                icon="pencil-outline"
                 label="Tallenna tarkistamatta"
                 variant="secondary"
                 onPress={() => save(false)}
@@ -223,7 +227,12 @@ export default function ManualScreen() {
               />
             ) : null}
             {isExampleText ? <Text style={ui.muted}>Esimerkkitekstiä ei voi tallentaa tuotteelle.</Text> : null}
-            {saveState === 'saved' ? <Text style={styles.ok}>✅ Tallennettu.</Text> : null}
+            {saveState === 'saved' ? (
+              <View style={styles.iconRow}>
+                <Icon name="check-circle" size={20} color={C.green} />
+                <Text style={styles.ok}>Tallennettu.</Text>
+              </View>
+            ) : null}
             {saveState === 'error' ? <Text style={styles.err}>Tallennus epäonnistui. Yritä uudelleen.</Text> : null}
           </Section>
         ) : null}
@@ -235,6 +244,7 @@ export default function ManualScreen() {
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 20, paddingBottom: 60 },
   ok: { fontSize: 16, fontWeight: '700', color: C.green },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reading: { alignItems: 'center', gap: 12, paddingVertical: 24 },
   readingText: { fontSize: 18, color: C.text, fontWeight: '700' },
   warnBox: { backgroundColor: C.orangeSoft, borderColor: C.orange, borderWidth: 2, borderRadius: 14, padding: 12, gap: 6 },

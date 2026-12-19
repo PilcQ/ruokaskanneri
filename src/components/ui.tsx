@@ -3,6 +3,8 @@ import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native'
 
 import { C } from '@/theme/colors';
 
+import { Icon, type IconName } from './Icon';
+
 export function BigButton({
   label,
   icon,
@@ -12,7 +14,7 @@ export function BigButton({
   accessibilityHint,
 }: {
   label: string;
-  icon?: string;
+  icon?: IconName;
   onPress: () => void;
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
@@ -33,7 +35,7 @@ export function BigButton({
         disabled && styles.disabled,
         pressed && styles.pressed,
       ]}>
-      {icon ? <Text style={styles.bigIcon}>{icon}</Text> : null}
+      {icon ? <Icon name={icon} size={26} color={primary ? '#fff' : C.primary} /> : null}
       <Text style={[styles.bigLabel, { color: primary ? '#fff' : C.primary }]}>{label}</Text>
     </Pressable>
   );
@@ -121,7 +123,6 @@ export const styles = StyleSheet.create({
   secondary: { backgroundColor: '#fff', borderWidth: 2, borderColor: C.primary },
   disabled: { opacity: 0.45 },
   pressed: { opacity: 0.75 },
-  bigIcon: { fontSize: 26 },
   bigLabel: { fontSize: 20, fontWeight: '700' },
   chip: {
     borderWidth: 2,
