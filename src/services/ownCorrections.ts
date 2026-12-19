@@ -13,6 +13,7 @@ import type { Product } from '@/domain/product';
 import { lookupProductWithCache, type CachedLookupResult, type KeyValueStore } from './productCache';
 import { DEFAULT_SOURCES, type ProductSourceFn } from './productRepository';
 import { latestGroupCorrection, readGroupCorrections, refreshGroupCorrections, type GroupCorrection } from './groups';
+import { readOwnPhoto, syncPhotoStatuses, type OwnPhoto } from './productPhotos';
 import { getSession } from './supabaseAuth';
 import {
   readSupabaseConfig,
@@ -193,12 +194,37 @@ export interface UserLookupDeps {
 export async function lookupProductForUser(gtin: string, deps: UserLookupDeps = {}): Promise<CachedLookupResult> {
   const { sources = DEFAULT_SOURCES, store = AsyncStorage, refreshGroup = true } = deps;
   if (refreshGroup) refreshGroupCorrections({ store }).catch(() => {});
-  const [result, own, group] = await Promise.all([
+  const [result, own, group, photo] = await Promise.all([
     lookupProductWithCache(gtin, sources, store),
     readOwnCorrection(gtin, store),
     readGroupCorrections(store),
+    readOwnPhoto(gtin, store).catch(() => null),
   ]);
-  return applyGroupCorrection(applyOwnCorrection(result, own), group, gtin);
+  return applyPhoto(applyGroupCorrection(applyOwnCorrection(result, own), group, gtin), photo, group);
+}
+
+/**
+ * Picks the photo to show when the databases have none: own (not yet approved) → group's → approved.
+ * Only a found product gets a photo; a photo alone doesn't make an unknown product known.
+ */
+export function applyPhoto(
+  result: CachedLookupResult,
+  own: (OwnPhoto & { dataUri: string | null }) | null,
+  group: GroupCorrection[],
+): CachedLookupResult {
+  if (result.status !== 'found' || result.product.imageUrl) return result;
+  const p = result.product;
+  let userPhoto: Product['userPhoto'];
+  if (own && own.status !== 'approved' && own.status !== 'rejected') {
+    userPhoto = { dataUri: own.dataUri, path: own.status === 'local' ? null : own.path, scope: 'own' };
+  } else {
+    const g = latestGroupCorrection(group, p.gtin).photo;
+    if (g?.photoPath) userPhoto = { dataUri: null, path: g.photoPath, scope: 'group', by: g.by };
+    else if (p.imagePath) userPhoto = { dataUri: null, path: p.imagePath };
+    // A rejected own photo is still shown to its taker, like a rejected correction.
+    else if (own && own.status === 'rejected') userPhoto = { dataUri: own.dataUri, path: null, scope: 'own' };
+  }
+  return userPhoto ? { ...result, product: { ...p, userPhoto } } : result;
 }
 
 export interface FlushDeps {
@@ -308,6 +334,7 @@ export async function syncCorrectionStatuses(deps: SyncDeps = {}): Promise<boole
   if (!token) return false;
   const rows = await fetchRows(cfg, token);
   if (!rows) return false;
+  await syncPhotoStatuses(rows, store).catch(() => {});
   const outbox = await readJson<CorrectionSubmission[]>(store, OUTBOX_KEY, []);
   const all = await readJson<CorrectionMap>(store, KEY, {});
   for (const [gtin, c] of Object.entries(all)) {

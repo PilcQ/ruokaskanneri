@@ -39,6 +39,8 @@ export interface GroupCorrection {
   userConfirmed: boolean;
   ocrUncertain: boolean;
   createdAt: string;
+  /** Storage path of a product photo the member added. */
+  photoPath?: string | null;
   /** Display name of the member who made it, if they gave one. */
   by: string | null;
 }
@@ -190,6 +192,7 @@ interface SubmissionRow {
   user_confirmed: boolean;
   ocr_uncertain: boolean;
   created_at: string;
+  photo_path: string | null;
 }
 
 /**
@@ -203,7 +206,7 @@ export async function refreshGroupCorrections(deps: GroupDeps = {}): Promise<Gro
   try {
     const [subs, members] = await Promise.all([
       c.fetchImpl(
-        `${c.cfg.url}/rest/v1/submissions?select=id,gtin,user_id,name,ingredients_text,origin_zone,origin_country,user_confirmed,ocr_uncertain,created_at&status=eq.pending&group_id=not.is.null&order=id.desc&limit=300`,
+        `${c.cfg.url}/rest/v1/submissions?select=id,gtin,user_id,name,ingredients_text,origin_zone,origin_country,user_confirmed,ocr_uncertain,created_at,photo_path&status=eq.pending&group_id=not.is.null&order=id.desc&limit=300`,
         { headers: c.headers },
       ),
       c.fetchImpl(`${c.cfg.url}/rest/v1/group_members?select=user_id,display_name`, { headers: c.headers }),
@@ -228,6 +231,7 @@ export async function refreshGroupCorrections(deps: GroupDeps = {}): Promise<Gro
         userConfirmed: r.user_confirmed,
         ocrUncertain: r.ocr_uncertain,
         createdAt: r.created_at,
+        photoPath: r.photo_path,
         by: names.get(r.user_id!) ?? null,
       }));
     await store.setItem(CACHE_KEY, JSON.stringify(list)).catch(() => {});
@@ -257,5 +261,6 @@ export function latestGroupCorrection(list: GroupCorrection[], gtin: string) {
   return {
     ingredients: forGtin.find((g) => g.ingredientsText) ?? null,
     origin: forGtin.find((g) => g.originZone) ?? null,
+    photo: forGtin.find((g) => g.photoPath) ?? null,
   };
 }

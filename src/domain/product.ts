@@ -30,6 +30,10 @@ export interface Product {
   ownCorrection?: { savedAt: string; fields: ('ingredients' | 'origin')[] };
   /** Set when a group member's not yet reviewed correction is shown (for fields the user didn't correct). */
   groupCorrection?: { fields: ('ingredients' | 'origin')[]; by: string | null };
+  /** Approved user photo (storage path in bucket product-photos), used when imageUrl is missing. */
+  imagePath?: string | null;
+  /** Photo to show when the databases have none: the user's own, the group's or an approved one. */
+  userPhoto?: { dataUri: string | null; path: string | null; scope?: 'own' | 'group'; by?: string | null };
   source: ProductSource;
   verificationStatus: VerificationStatus;
   /** True if any part of the text was uncertain when read from a photo. */

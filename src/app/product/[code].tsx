@@ -1,10 +1,10 @@
 import * as Haptics from 'expo-haptics';
-import { Image } from 'expo-image';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ProductHeader } from '@/components/ProductHeader';
 import { ResultView } from '@/components/ResultView';
 import { BigButton } from '@/components/ui';
 import { isIngredientsStale } from '@/domain/product';
@@ -36,6 +36,12 @@ export default function ProductScreen() {
       alive = false;
     };
   }, [code, attempt]);
+
+  const reloadQuietly = useCallback(() => {
+    lookupProductForUser(code, { refreshGroup: false }).then((r) => {
+      setLoaded((l) => (l && l.code === code ? { ...l, result: r } : l));
+    });
+  }, [code]);
 
   // Back from "Korjaa": reload quietly so the user's correction shows at once.
   const firstFocus = useRef(true);
@@ -190,26 +196,7 @@ export default function ProductScreen() {
           </View>
         ) : null}
 
-        {product ? (
-          <View style={styles.header}>
-            {product.imageUrl ? (
-              // Helps to check at a glance that the scan matched the package in hand.
-              <Image
-                source={{ uri: product.imageUrl }}
-                style={styles.photo}
-                contentFit="contain"
-                transition={150}
-                accessibilityLabel={`Tuotekuva: ${product.name ?? 'tuote'}`}
-              />
-            ) : null}
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{product.name ?? 'Nimetön tuote'}</Text>
-              <Text style={styles.meta}>
-                {product.brand ? `${product.brand} · ` : ''}EAN {product.gtin}
-              </Text>
-            </View>
-          </View>
-        ) : null}
+        {product ? <ProductHeader product={product} onPhotoChanged={reloadQuietly} /> : null}
 
         {input ? (
           <ResultView
@@ -284,10 +271,6 @@ const styles = StyleSheet.create({
   },
   loading: { alignItems: 'center', gap: 12, paddingVertical: 48 },
   loadingText: { fontSize: 18, color: C.textMuted },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  photo: { width: 88, height: 88, borderRadius: 12, backgroundColor: '#fff', borderWidth: 1, borderColor: C.border },
-  name: { fontSize: 24, fontWeight: '900', color: C.text },
-  meta: { fontSize: 15, color: C.textMuted },
   missing: {
     gap: 12,
     backgroundColor: C.surface,
