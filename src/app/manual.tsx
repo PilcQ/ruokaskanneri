@@ -27,7 +27,13 @@ export default function ManualScreen() {
   const [name, setName] = useState('');
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const supabase = useMemo(() => readSupabaseConfig(), []);
-  const canSave = !!gtin && !!supabase && text.trim().length >= 3 && saveState !== 'saving';
+  // Example texts are made up: never let them be saved under a real barcode.
+  const isExampleText = EXAMPLES.some((ex) => ex.text.trim() === text.trim());
+  const canSave = !!gtin && !!supabase && text.trim().length >= 3 && !isExampleText && saveState !== 'saving';
+  const onEdit = <T,>(setter: (v: T) => void) => (v: T) => {
+    setter(v);
+    if (saveState !== 'saving') setSaveState('idle');
+  };
 
   const save = async () => {
     if (!gtin || !supabase) return;
@@ -58,7 +64,7 @@ export default function ManualScreen() {
           <Section title={`Tuote (viivakoodi ${gtin})`}>
             <TextInput
               value={name}
-              onChangeText={setName}
+              onChangeText={onEdit(setName)}
               placeholder="Tuotteen nimi (valinnainen)"
               placeholderTextColor={C.textMuted}
               style={[styles.input, { minHeight: 0 }]}
@@ -70,7 +76,7 @@ export default function ManualScreen() {
         <Section title="Ainesosaluettelo">
           <TextInput
             value={text}
-            onChangeText={setText}
+            onChangeText={onEdit(setText)}
             multiline
             placeholder="Kirjoita tai liitä ainesosat, esim. vehnäjauho, vesi, suola…"
             placeholderTextColor={C.textMuted}
@@ -88,7 +94,7 @@ export default function ManualScreen() {
                 key={o.value}
                 label={o.label}
                 selected={zone === o.value}
-                onPress={() => setZone(zone === o.value ? null : o.value)}
+                onPress={() => onEdit(setZone)(zone === o.value ? null : o.value)}
               />
             ))}
           </View>
@@ -103,7 +109,7 @@ export default function ManualScreen() {
                 selected={example?.title === ex.title && text === ex.text}
                 onPress={() => {
                   setExample(ex);
-                  setText(ex.text);
+                  onEdit(setText)(ex.text);
                 }}
               />
             ))}
@@ -128,6 +134,7 @@ export default function ManualScreen() {
               onPress={save}
               disabled={!canSave}
             />
+            {isExampleText ? <Text style={ui.muted}>Esimerkkitekstiä ei voi tallentaa tuotteelle.</Text> : null}
             {saveState === 'saved' ? <Text style={styles.ok}>✅ Tallennettu.</Text> : null}
             {saveState === 'error' ? <Text style={styles.err}>Tallennus epäonnistui. Yritä uudelleen.</Text> : null}
           </Section>

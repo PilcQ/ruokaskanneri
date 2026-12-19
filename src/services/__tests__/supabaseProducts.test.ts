@@ -109,6 +109,15 @@ describe('Hakuketju Supabase -> Open Food Facts -> ei löytynyt', () => {
     expect(r.status).toBe('found');
   });
 
+  it('Supabase-virhe + OFF ei löydä -> not_found (ei virhettä)', async () => {
+    const sb = recordingFetch(404, {});
+    const r = await lookupProduct(row.gtin, [
+      (g) => fetchSupabaseProduct(g, cfg, { fetchImpl: sb.impl }),
+      (g) => fetchOpenFoodFacts(g, { fetchImpl: offMissing.impl }),
+    ]);
+    expect(r.status).toBe('not_found');
+  });
+
   it('kumpikaan ei löydä -> not_found', async () => {
     const sb = recordingFetch(200, []);
     const r = await lookupProduct(row.gtin, [
