@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { KeyValueStore } from './productCache';
 import { getSession } from './supabaseAuth';
 import { readSupabaseConfig, type SupabaseConfig } from './supabaseProducts';
+import { timedFetch } from './timedFetch';
 
 const CACHE_KEY = 'ruokaskanneri/groupCorrections/v1';
 
@@ -79,8 +80,7 @@ async function ctx(deps: GroupDeps) {
     Accept: 'application/json',
     'Content-Type': 'application/json',
   };
-  // Wrapped: calling the global fetch as a method of another object throws "Illegal invocation" in browsers.
-  const fetchImpl: typeof fetch = deps.fetchImpl ?? ((input, init) => fetch(input, init));
+  const fetchImpl = timedFetch(deps.fetchImpl);
   return { cfg, s, headers, fetchImpl };
 }
 

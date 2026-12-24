@@ -6,6 +6,7 @@
 
 import type { LookupResult, Product, VerificationStatus } from '@/domain/product';
 import type { OriginZone } from '@/engine/originClassifier';
+import { timedFetch } from './timedFetch';
 
 export interface SupabaseConfig {
   url: string;
@@ -130,7 +131,7 @@ export async function submitCorrection(
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ ok: true; id: number } | { ok: false; message: string; retry: boolean }> {
   try {
-    const res = await fetchImpl(`${cfg.url}/rest/v1/rpc/submit_correction`, {
+    const res = await timedFetch(fetchImpl)(`${cfg.url}/rest/v1/rpc/submit_correction`, {
       method: 'POST',
       headers: { ...headers(cfg), Authorization: `Bearer ${accessToken}` },
       body: JSON.stringify({
@@ -173,7 +174,7 @@ export async function fetchOwnSubmissions(
   fetchImpl: typeof fetch = fetch,
 ): Promise<OwnSubmissionRow[] | null> {
   try {
-    const res = await fetchImpl(
+    const res = await timedFetch(fetchImpl)(
       `${cfg.url}/rest/v1/submissions?select=id,gtin,status,reject_reason&order=id.desc&limit=1000`,
       { headers: { ...headers(cfg), Authorization: `Bearer ${accessToken}` } },
     );
@@ -192,7 +193,7 @@ export async function withdrawOwnPending(
   fetchImpl: typeof fetch = fetch,
 ): Promise<boolean> {
   try {
-    const res = await fetchImpl(
+    const res = await timedFetch(fetchImpl)(
       `${cfg.url}/rest/v1/submissions?gtin=eq.${encodeURIComponent(gtin)}&status=eq.pending`,
       { method: 'DELETE', headers: { ...headers(cfg), Authorization: `Bearer ${accessToken}` } },
     );
