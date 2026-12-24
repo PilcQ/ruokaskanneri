@@ -349,6 +349,16 @@ describe('Muut allergeenit ja lisäsuodattimet', () => {
     expect(r.findings.filter((f) => f.kind === 'EXTRA').length).toBeGreaterThanOrEqual(3);
   });
 
+  it('liivate / gelatiini lisäsuodattimena, kasviliivate ei', () => {
+    const p: UserProfile = { ...strict, extras: ['gelatin'] };
+    expect(run('sokeri, liivate, sitruunahappo', p).status).toBe('EXTRA');
+    expect(run('sokeri, naudan gelatiini', p).status).toBe('EXTRA');
+    expect(run('sugar, gelatine (pork)', p).status).toBe('EXTRA');
+    expect(run('sokeri, E441', p).status).toBe('EXTRA');
+    expect(run('sokeri, kasviliivate (agar)', p).light).toBe('GREEN');
+    expect(run('sokeri, liivate', strict).light).toBe('GREEN');
+  });
+
   it('oma E-koodi', () => {
     const p: UserProfile = { ...strict, customAvoid: ['E621'] };
     expect(run('suola, arominvahvenne E 621', p).status).toBe('EXTRA');

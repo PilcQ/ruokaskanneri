@@ -13,7 +13,7 @@ import { useAppState } from '@/state/AppState';
 import { C } from '@/theme/colors';
 
 const ALLERGENS: AllergenId[] = ['wheat', ...EU_ALLERGENS.map((a) => a.id)];
-const EXTRAS: ExtraId[] = ['lactose', 'palm_oil', 'sweeteners'];
+const EXTRAS: ExtraId[] = ['lactose', 'palm_oil', 'sweeteners', 'gelatin'];
 
 const STRICTNESS: { value: WheatStrictness; label: string; help: string }[] = [
   {

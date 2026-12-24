@@ -297,6 +297,14 @@ export const EXTRA_TERMS: Record<ExtraId, TermRule[]> = {
     { pattern: '(?<![a-z0-9])e[ -]?(950|951|952|954|955|960|961|962|969)[a-z]?(?![0-9])' },
     { pattern: 'aspartame|sucralose|acesulfame|saccharin|cyclamate|sweetener' },
   ],
+  // Gelatine (liivate) is made from animal skin and bones. "Kasviliivate" is plant-based gelling agent.
+  gelatin: [
+    { pattern: 'liivat', excludeWord: '^kasvi' },
+    { pattern: 'gelatiin' },
+    { pattern: 'gelatin', excludeWord: '^kasvi' },
+    // Old E number for gelatine, still seen on some labels.
+    { pattern: '(?<![a-z0-9])e[ -]?441(?![0-9])' },
+  ],
 };
 
 /** Phrases that open a "may contain" statement; the statement runs to the end of the sentence. */
@@ -344,4 +352,5 @@ export const EXTRA_LABELS_FI: Record<ExtraId, string> = {
   lactose: 'laktoosi',
   palm_oil: 'palmuöljy',
   sweeteners: 'makeutusaineet',
+  gelatin: 'liivate (gelatiini)',
 };

@@ -25,7 +25,7 @@ export type WheatStrictness = 'STRICT_WHEAT_ALLERGY' | 'CELIAC_GLUTEN_FREE';
 /** What to do with "Saattaa sisältää..." (may contain) statements. */
 export type TraceSetting = 'RED' | 'ORANGE' | 'ALLOW';
 
-export type ExtraId = 'lactose' | 'palm_oil' | 'sweeteners';
+export type ExtraId = 'lactose' | 'palm_oil' | 'sweeteners' | 'gelatin';
 
 export type Tier = 'free' | 'plus';
 
