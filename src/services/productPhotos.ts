@@ -13,6 +13,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { KeyValueStore } from './productCache';
 import { getSession } from './supabaseAuth';
 import { readSupabaseConfig, type SupabaseConfig } from './supabaseProducts';
+import { PHOTO_TIMEOUT_MS, timedFetch } from './timedFetch';
 
 const META_KEY = 'ruokaskanneri/ownPhotos/v1';
 const DATA_PREFIX = 'ruokaskanneri/ownPhotoData/v1/';
@@ -68,8 +69,8 @@ function defaults(deps: PhotoDeps) {
   return {
     cfg: deps.cfg === undefined ? readSupabaseConfig() : deps.cfg,
     store: deps.store ?? AsyncStorage,
-    // Wrapped: calling the global fetch as a method of another object throws "Illegal invocation" in browsers.
-    fetchImpl: deps.fetchImpl ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init)),
+    fetchImpl: timedFetch(deps.fetchImpl),
+    uploadImpl: timedFetch(deps.fetchImpl, PHOTO_TIMEOUT_MS),
     getToken:
       deps.getToken ??
       (async (cfg: SupabaseConfig) => {
@@ -153,7 +154,7 @@ export async function sendPendingPhotos(deps: PhotoDeps = {}): Promise<{ sent: n
       continue;
     }
     try {
-      const up = await d.fetchImpl(`${a.cfg.url}/storage/v1/object/${PHOTO_BUCKET}/${p.path}`, {
+      const up = await d.uploadImpl(`${a.cfg.url}/storage/v1/object/${PHOTO_BUCKET}/${p.path}`, {
         method: 'POST',
         headers: { ...a.h, 'Content-Type': 'image/jpeg', 'x-upsert': 'false' },
         body: base64ToBytes(dataUri) as unknown as BodyInit,

@@ -11,6 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { KeyValueStore } from './productCache';
 import type { SupabaseConfig } from './supabaseProducts';
+import { timedFetch } from './timedFetch';
 
 const KEY = 'ruokaskanneri/authSession/v1';
 /** Refresh this long before the token actually expires. */
@@ -69,7 +70,7 @@ async function call(
   nowS: number,
 ): Promise<TokenResult> {
   try {
-    const res = await fetchImpl(`${cfg.url}/auth/v1/${path}`, {
+    const res = await timedFetch(fetchImpl)(`${cfg.url}/auth/v1/${path}`, {
       method: 'POST',
       headers: { apikey: cfg.key, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify(body),

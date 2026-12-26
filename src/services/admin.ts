@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { KeyValueStore } from './productCache';
 import { getSession } from './supabaseAuth';
 import { readSupabaseConfig, type SupabaseConfig } from './supabaseProducts';
+import { timedFetch } from './timedFetch';
 
 const ADMIN_FLAG_KEY = 'ruokaskanneri/isAdmin/v1';
 
@@ -68,8 +69,7 @@ async function ctx(deps: AdminDeps) {
     });
   const s = await session().catch(() => null);
   if (!s) return null;
-  // Wrapped: calling the global fetch as a method of another object throws "Illegal invocation" in browsers.
-  const fetchImpl: typeof fetch = deps.fetchImpl ?? ((input, init) => fetch(input, init));
+  const fetchImpl = timedFetch(deps.fetchImpl);
   const headers = {
     apikey: cfg.key,
     Authorization: `Bearer ${s.accessToken}`,
