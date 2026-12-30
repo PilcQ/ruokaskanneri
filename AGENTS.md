@@ -1,3 +1,91 @@
+# AGENTS.md
+
+## Common rules (same in every PilcQ repo)
+
+- Do not read the whole repository. Start with the files under "What to read first" and read more only when the task needs it.
+- Search large files before reading them, and read only the relevant part.
+- For bugs, find the cause first: read the failing code and every caller. For security reviews, read all related code.
+- Make the smallest change that solves the task. No unrelated refactoring or new dependencies without asking.
+- Run the tests before saying a change works. Say what you could not run.
+- The repo is public: never commit secrets, private keys, tokens or personal data.
+- Work on a branch and open a pull request. Do not push to `main`, tag or release without permission.
+- Update `README.md` when behaviour, setup or files change.
+
+## What to read first
+
+Ruokaskanneri: Expo app that scans food packages and checks allergens (focus: severe wheat allergy, Finnish hidden wheats).
+
+1. `README.md` (only the sections the task needs)
+2. `package.json`
+3. `src/engine/types.ts`
+4. `src/domain/product.ts`
+5. `src/engine/allergenEngine.ts` (for detection work)
+
+## Where things are
+
+- Screens: `src/app/`; components: `src/components/`
+- Allergen engine: `src/engine/`; OCR: `src/ocr/`, `modules/ruoka-ocr/`
+- Services and Supabase: `src/services/`, `supabase/`
+
+## Test
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm test -- --ci
+```
+
+Database tests are in `supabase/tests/`.
+
+## Do not break
+
+- Allergen detection is safety critical: add a test for every change in `src/engine/`, and never turn an uncertain result into a safe one.
+- Follow the project rule for user-added data below.
+
+## Common rules (same in every PilcQ repo)
+
+- Do not read the whole repository. Start with the files under "What to read first" and read more only when the task needs it.
+- Search large files before reading them, and read only the relevant part.
+- For bugs, find the cause first: read the failing code and every caller. For security reviews, read all related code.
+- Make the smallest change that solves the task. No unrelated refactoring or new dependencies without asking.
+- Run the tests before saying a change works. Say what you could not run.
+- The repo is public: never commit secrets, private keys, tokens or personal data.
+- Work on a branch and open a pull request. Do not push to `main`, tag or release without permission.
+- Update `README.md` when behaviour, setup or files change.
+
+## What to read first
+
+Ruokaskanneri: Expo app that scans food packages and checks allergens (focus: severe wheat allergy, Finnish hidden wheats).
+
+1. `README.md` (only the sections the task needs)
+2. `package.json`
+3. `src/engine/types.ts`
+4. `src/domain/product.ts`
+5. `src/engine/allergenEngine.ts` (for detection work)
+
+## Where things are
+
+- Screens: `src/app/`; components: `src/components/`
+- Allergen engine: `src/engine/`; OCR: `src/ocr/`, `modules/ruoka-ocr/`
+- Services and Supabase: `src/services/`, `supabase/`
+
+## Test
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm test -- --ci
+```
+
+Database tests are in `supabase/tests/`.
+
+## Do not break
+
+- Allergen detection is safety critical: add a test for every change in `src/engine/`, and never turn an uncertain result into a safe one.
+- Follow the project rule for user-added data below.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Project rule: user-added data
